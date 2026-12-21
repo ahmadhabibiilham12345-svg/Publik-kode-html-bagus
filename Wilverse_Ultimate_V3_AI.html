@@ -353,7 +353,7 @@ if(id=='settings') h+=`<p style="color:#777;font-size:13px;margin:6px 0 12px">At
 <div class="settingsRow"><div><label>Info penyimpanan</label><small>Perkiraan data lokal Wilverse</small></div><button class="btn btn2" style="width:auto;padding:9px 12px" onclick="showWilStorage()">Periksa</button></div>
 </div>
 <div class="result" id="settingsStatus">Pengaturan tersimpan otomatis.</div>`;
-if(id=='profil') h+=`<h3 style="margin:8px 0">Pilih Foto Profil</h3><p style="font-size:13px;color:#666">Pilih salah satu dari 10 avatar di bawah ini. Pilihan tersimpan di HP kamu.</p><div class="profileChoices" id="profileChoices"></div><input id="namaIn" class="field" value="${(localStorage.getItem('nama')||'Ahmad Habibi').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><button class="btn" onclick="saveNama()">Simpan Nama</button><div class="result" id="profilRes">Nama: ${(localStorage.getItem('nama')||'Ahmad Habibi').replace(/</g,'&lt;')}</div>`;
+if(id=='profil') h+=`<h3 style="margin:8px 0">Pilih Foto Profil</h3><p style="font-size:13px;color:#666">Pilih avatar bawaan atau gunakan foto sendiri. Foto dipotong persegi dan disimpan di browser pada HP ini.</p><label class="btn btn2" style="display:block;text-align:center;cursor:pointer;margin:10px 0">📷 Pilih Foto dari HP<input id="profilePhotoFile" type="file" accept="image/*" class="field" style="margin:8px 0 0" onchange="uploadProfilePhoto(event)"></label><button class="btn btn2" type="button" style="margin-bottom:10px" onclick="removeProfilePhoto()">Hapus Foto Sendiri</button><div class="profileChoices" id="profileChoices"></div><input id="namaIn" class="field" value="${(localStorage.getItem('nama')||'Ahmad Habibi').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><button class="btn" onclick="saveNama()">Simpan Nama</button><div class="result" id="profilRes">Nama: ${(localStorage.getItem('nama')||'Ahmad Habibi').replace(/</g,'&lt;')}</div>`;
 // === BARU: FITUR YANG BELUM HADIR ===
 if(id=='hapusbg') h+=`<p style="font-size:13px;color:#666;margin-bottom:10px">Pilih mode: Putih / Hijau / Hitam. Paling bagus untuk foto background polos.</p><select id="bgMode" class="field"><option value="white">Background Putih</option><option value="green">Background Hijau (Green Screen)</option><option value="black">Background Hitam</option></select><input type="file" id="bgFile" accept="image/*" class="field"><label>Kepekaan</label><input type="range" id="bgTol" min="20" max="120" value="60" class="field"><button class="btn" onclick="hapusBG()">Hapus Background</button><br><br><canvas id="bgCv"></canvas><br><a id="bgDl" download="tanpa-background.png"><button class="btn btn2" style="margin-top:10px">Download PNG Transparan</button></a>`;
 if(id=='format') h+=`<input type="file" id="fmtFile" accept="image/*" class="field"><select id="fmtTo" class="field"><option value="image/png">Ke PNG</option><option value="image/jpeg">Ke JPG</option><option value="image/webp">Ke WEBP</option></select><button class="btn" onclick="ubahFormat()">Ubah Format</button><br><br><canvas id="fmtCv" style="display:none"></canvas><img id="fmtImg" style="max-width:100%;border-radius:12px;border:2px solid #000"><br><a id="fmtDl" download="converted"><button class="btn btn2" style="margin-top:10px">Download Hasil</button></a>`;
@@ -442,9 +442,10 @@ const PROFILE_PHOTOS = [
  'https://i.pravatar.cc/160?img=19'
 ];
 function applyProfilePhoto(){
+ const custom=localStorage.getItem('customProfilePhoto');
  const raw=Number(localStorage.getItem('profilePhotoIndex')||0);
  const index=Number.isInteger(raw)&&raw>=0&&raw<PROFILE_PHOTOS.length?raw:0;
- const url=PROFILE_PHOTOS[index];
+ const url=custom||PROFILE_PHOTOS[index];
  document.querySelectorAll('.logo,.heroBadge').forEach(el=>el.src=url);
  const avatar=document.querySelector('.avatar');
  if(avatar) avatar.innerHTML='<img src="'+url+'" alt="Foto profil">';
@@ -452,16 +453,45 @@ function applyProfilePhoto(){
 function renderProfileChoices(){
  const box=document.getElementById('profileChoices');
  if(!box) return;
+ const custom=localStorage.getItem('customProfilePhoto');
  const selected=Number(localStorage.getItem('profilePhotoIndex')||0);
- box.innerHTML=PROFILE_PHOTOS.map((url,i)=>`<button type="button" class="profileChoice ${i===selected?'selected':''}" aria-label="Pilih foto profil ${i+1}" onclick="selectProfilePhoto(${i})"><img src="${url}" alt="Avatar ${i+1}" loading="lazy"></button>`).join('');
+ box.innerHTML=(custom?`<button type="button" class="profileChoice ${custom?'selected':''}" aria-label="Foto sendiri yang sedang dipakai"><img src="${custom}" alt="Foto profil sendiri"></button>`:'')+PROFILE_PHOTOS.map((url,i)=>`<button type="button" class="profileChoice ${!custom&&i===selected?'selected':''}" aria-label="Pilih foto profil ${i+1}" onclick="selectProfilePhoto(${i})"><img src="${url}" alt="Avatar ${i+1}" loading="lazy"></button>`).join('');
 }
 function selectProfilePhoto(index){
  if(index<0||index>=PROFILE_PHOTOS.length) return;
+ localStorage.removeItem('customProfilePhoto');
  localStorage.setItem('profilePhotoIndex',String(index));
  applyProfilePhoto();
  renderProfileChoices();
  const res=document.getElementById('profilRes');
  if(res) res.innerText='Foto profil berhasil diganti dan tersimpan di HP kamu.';
+}
+function uploadProfilePhoto(event){
+ const input=event.target,file=input.files&&input.files[0],res=document.getElementById('profilRes');
+ if(!file)return;
+ if(!file.type.startsWith('image/')){if(res)res.innerText='Pilih file gambar yang valid.';input.value='';return;}
+ if(file.size>12*1024*1024){if(res)res.innerText='Ukuran foto maksimal 12 MB.';input.value='';return;}
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{
+  try{
+   const side=Math.min(img.naturalWidth,img.naturalHeight),sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2,canvas=document.createElement('canvas');
+   canvas.width=512;canvas.height=512;
+   canvas.getContext('2d').drawImage(img,sx,sy,side,side,0,0,512,512);
+   const data=canvas.toDataURL('image/jpeg',.82);
+   localStorage.setItem('customProfilePhoto',data);
+   applyProfilePhoto();renderProfileChoices();
+   if(res)res.innerText='Foto profil sendiri berhasil dipasang dan disimpan di browser HP ini.';
+  }catch(error){if(res)res.innerText='Foto gagal disimpan. Coba pilih gambar yang lebih kecil atau hapus data situs yang tidak diperlukan.';}
+  finally{URL.revokeObjectURL(url);input.value='';}
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);input.value='';if(res)res.innerText='Foto tidak dapat dibuka. Coba file gambar lain.';};
+ img.src=url;
+}
+function removeProfilePhoto(){
+ if(!localStorage.getItem('customProfilePhoto')){const res=document.getElementById('profilRes');if(res)res.innerText='Belum ada foto sendiri untuk dihapus.';return;}
+ localStorage.removeItem('customProfilePhoto');
+ applyProfilePhoto();renderProfileChoices();
+ const res=document.getElementById('profilRes');if(res)res.innerText='Foto sendiri dihapus. Avatar bawaan kembali digunakan.';
 }
 function saveNama(){const v=document.getElementById('namaIn').value.trim(); if(!v) return alert('Nama tidak boleh kosong'); document.getElementById('namaUser').innerText=v; document.getElementById('profilRes').innerText='Tersimpan: '+v; localStorage.setItem('nama',v)}
 if(localStorage.getItem('nama')) document.getElementById('namaUser').innerText=localStorage.getItem('nama');
