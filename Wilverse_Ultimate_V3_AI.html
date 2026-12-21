@@ -124,10 +124,48 @@ body.wil-hide-badges .card .badge{display:none!important}
 body.theme-dark .aiWarning,body.theme-purple .aiWarning{color:#fde68a!important}
 @media(max-width:520px){.aiShell{height:68vh}.aiConfigGrid{grid-template-columns:1fr}.aiFull{grid-column:auto}.aiBubble{max-width:88%}}
 
+.authGate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(255,241,220,.97);overflow:auto}
+.authCard{width:min(100%,420px);padding:26px;background:#fff;border:3px solid #2B2B2B;border-radius:26px;box-shadow:5px 6px 0 #2B2B2B}
+.authBrand{font-size:13px;font-weight:800;letter-spacing:.08em;color:#0A8A7A}
+.authCard h1{font-size:28px;margin:8px 0}
+.authCard>p{font-size:14px;color:#666;line-height:1.55;margin-bottom:16px}
+.authCard form{display:grid;gap:12px}
+.authCard label{font-size:13px;font-weight:700}
+.authCard input{display:block;width:100%;margin-top:5px;padding:13px;border:2px solid #ddd;border-radius:12px;font-size:16px}
+.authCard input:focus{outline:2px solid #0A8A7A;border-color:#0A8A7A}
+.authNotice{min-height:20px;margin:0 0 10px;font-size:13px;line-height:1.45}
+.authSwitch{margin-top:16px;text-align:center;font-size:14px}
+.authSwitch button{border:0;background:none;color:#08796d;font-weight:800;text-decoration:underline;cursor:pointer}
+.authDisclaimer{display:block;margin-top:18px;padding-top:12px;border-top:1px solid #eee;color:#777;font-size:11px;line-height:1.5}
+.authLogout{height:44px;padding:0 12px;border:2px solid #2B2B2B;border-radius:14px;background:#fff;font-weight:800;cursor:pointer}
+[hidden]{display:none!important}
+
 </style>
 </head>
 <body>
-<div class="top"><img class="logo" src="https://i.pravatar.cc/100?img=12"><button class="menu" onclick="openTool('menu')">☰</button></div>
+<section class="authGate" id="authGate" aria-labelledby="authTitle">
+ <div class="authCard">
+  <div class="authBrand">WILVERSE • AKUN DEMO LOKAL</div>
+  <h1 id="authTitle">Masuk ke Wilverse</h1>
+  <p>Gunakan nama akun dan password. Akun hanya tersimpan di browser pada perangkat ini.</p>
+  <div class="authNotice" id="authNotice" role="status" aria-live="polite"></div>
+  <form id="loginForm">
+   <label>Nama akun<input id="loginName" name="username" autocomplete="username" minlength="3" maxlength="24" required></label>
+   <label>Password<input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
+   <button class="btn" type="submit">Masuk</button>
+  </form>
+  <div class="authSwitch" id="loginSwitch">Belum punya akun? <button type="button" onclick="authShow('register')">Daftar</button></div>
+  <form id="registerForm" hidden>
+   <label>Nama akun<input id="registerName" name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9._-]+" required></label>
+   <label>Password (minimal 8 karakter)<input id="registerPassword" name="new-password" type="password" autocomplete="new-password" minlength="8" required></label>
+   <label>Ulangi password<input id="registerConfirm" name="confirm-password" type="password" autocomplete="new-password" minlength="8" required></label>
+   <button class="btn" type="submit">Buat akun</button>
+  </form>
+  <div class="authSwitch" id="registerSwitch" hidden>Sudah punya akun? <button type="button" onclick="authShow('login')">Masuk</button></div>
+  <small class="authDisclaimer">Mode demo saja: akun dan hash password disimpan di penyimpanan browser. Ini bukan autentikasi aman; data lokal bisa dihapus atau dimanipulasi dan akun tidak tersinkron ke perangkat lain. Jangan gunakan password penting atau membagikan password.</small>
+ </div>
+</section>
+<div class="top"><img class="logo" src="https://i.pravatar.cc/100?img=12"><div style="display:flex;gap:8px;align-items:center"><button class="authLogout" type="button" onclick="authLogout()">Keluar</button><button class="menu" onclick="openTool('menu')">☰</button></div></div>
 <div class="wrap">
 <div class="hero"><img class="heroBadge" src="https://i.pravatar.cc/100?img=12"><div class="heroText"><h1>Wilverse</h1><p>kumpulan tools html buatan dan berisi media hiburan</p></div></div>
 <div class="profile"><div class="profTop"><div class="avatar">A</div><div style="flex:1"><small id="greeting">Selamat malam</small><h2 id="namaUser">Ahmad Habibi</h2><div class="profMeta"><span class="pill">ID</span> Indonesia <span>•</span> <span id="deviceInfo">Android</span></div></div><button class="btnProfil" onclick="openTool('profil')">Profil</button></div>
@@ -949,9 +987,91 @@ function exportWilSettings(){const blob=new Blob([JSON.stringify(getWilSettings(
 function importWilSettings(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('Format tidak valid');localStorage.setItem('wilSettings',JSON.stringify({...WIL_DEFAULT_SETTINGS,...v}));applyWilSettings();loadSettingsUI();const st=document.getElementById('settingsStatus');if(st)st.textContent='✅ Pengaturan berhasil diimpor.';}catch(e){alert('File pengaturan tidak valid.');}};r.readAsText(f);}
 function showWilStorage(){let total=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);total+=(k.length+(localStorage.getItem(k)||'').length)*2;}const el=document.getElementById('settingsStatus');if(el)el.textContent='Perkiraan penyimpanan lokal browser: '+(total/1024).toFixed(1)+' KB. Ini perkiraan, bukan kuota total perangkat.';}
 document.addEventListener('click',e=>{const s=getWilSettings();const t=e.target.closest('button');if(!t)return;if(s.vibrate&&navigator.vibrate)navigator.vibrate(12);if(s.sound){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=520;g.gain.value=.025;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.035);o.onended=()=>c.close();}}catch(_){}}},true);
+const WIL_DEMO_ACCOUNTS='wilverseDemoAccounts';
+const WIL_DEMO_SESSION='wilverseDemoSession';
+const WIL_DEMO_ITERATIONS=210000;
+function authAccounts(){
+ const raw=localStorage.getItem(WIL_DEMO_ACCOUNTS);
+ if(raw===null)return [];
+ const accounts=JSON.parse(raw);
+ if(!Array.isArray(accounts))throw new Error('Data akun lokal rusak. Hapus data situs untuk memulai ulang.');
+ return accounts;
+}
+function authShow(mode,message=''){
+ const registering=mode==='register';
+ document.getElementById('loginForm').hidden=registering;
+ document.getElementById('loginSwitch').hidden=registering;
+ document.getElementById('registerForm').hidden=!registering;
+ document.getElementById('registerSwitch').hidden=!registering;
+ document.getElementById('authTitle').textContent=registering?'Buat akun Wilverse':'Masuk ke Wilverse';
+ const notice=document.getElementById('authNotice');
+ notice.textContent=message;
+ notice.style.color=message.startsWith('Akun berhasil dibuat')?'#08796d':'#b42318';
+}
+function authHash(password,salt){
+ if(!window.crypto?.subtle||!window.crypto?.getRandomValues)throw new Error('Password demo perlu browser modern dan koneksi HTTPS.');
+ const keyMaterial=window.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+ return keyMaterial.then(key=>window.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:WIL_DEMO_ITERATIONS,hash:'SHA-256'},key,256));
+}
+function authBase64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes)));}
+async function authRegister(event){
+ event.preventDefault();
+ const name=document.getElementById('registerName').value.trim();
+ const password=document.getElementById('registerPassword').value;
+ const confirmPassword=document.getElementById('registerConfirm').value;
+ const notice=document.getElementById('authNotice');
+ if(!/^[A-Za-z0-9._-]{3,24}$/.test(name)){notice.textContent='Nama akun harus 3–24 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';return;}
+ if(password.length<8){notice.textContent='Password minimal 8 karakter.';return;}
+ if(password!==confirmPassword){notice.textContent='Konfirmasi password tidak sama.';return;}
+ try{
+  const accounts=authAccounts();
+  if(accounts.some(account=>account.name.toLowerCase()===name.toLowerCase())){notice.textContent='Nama akun sudah digunakan di browser ini.';return;}
+  const salt=window.crypto.getRandomValues(new Uint8Array(16));
+  const hash=await authHash(password,salt);
+  accounts.push({name,salt:authBase64(salt),hash:authBase64(hash)});
+  localStorage.setItem(WIL_DEMO_ACCOUNTS,JSON.stringify(accounts));
+  document.getElementById('registerForm').reset();
+  document.getElementById('loginName').value=name;
+  authShow('login','Akun berhasil dibuat di browser ini. Silakan masuk dengan akun baru.');
+  document.getElementById('loginPassword').focus();
+ }catch(error){notice.textContent=error.message||'Akun tidak dapat dibuat di penyimpanan browser.';}
+}
+async function authLogin(event){
+ event.preventDefault();
+ const name=document.getElementById('loginName').value.trim();
+ const password=document.getElementById('loginPassword').value;
+ const notice=document.getElementById('authNotice');
+ try{
+  const account=authAccounts().find(item=>item.name.toLowerCase()===name.toLowerCase());
+  if(!account){notice.textContent='Nama akun atau password salah.';return;}
+  const hash=await authHash(password,Uint8Array.from(atob(account.salt),c=>c.charCodeAt(0)));
+  if(authBase64(hash)!==account.hash){notice.textContent='Nama akun atau password salah.';return;}
+  sessionStorage.setItem(WIL_DEMO_SESSION,account.name);
+  document.getElementById('namaUser').textContent=account.name;
+  document.getElementById('authGate').hidden=true;
+  document.getElementById('loginForm').reset();
+ }catch(error){notice.textContent=error.message||'Login gagal membaca akun lokal.';}
+}
+function authLogout(){
+ sessionStorage.removeItem(WIL_DEMO_SESSION);
+ document.getElementById('authGate').hidden=false;
+ document.getElementById('loginForm').reset();
+ authShow('login','Kamu sudah keluar dari akun demo.');
+}
+function initDemoAuth(){
+ document.getElementById('loginForm').addEventListener('submit',authLogin);
+ document.getElementById('registerForm').addEventListener('submit',authRegister);
+ const sessionName=sessionStorage.getItem(WIL_DEMO_SESSION);
+ if(!sessionName)return;
+ try{
+  const account=authAccounts().find(item=>item.name===sessionName);
+  if(account){document.getElementById('namaUser').textContent=account.name;document.getElementById('authGate').hidden=true;}
+  else sessionStorage.removeItem(WIL_DEMO_SESSION);
+ }catch(error){document.getElementById('authNotice').textContent=error.message;}
+}
 applyWilSettings();
 
-loadWeather(); render(tools);
+initDemoAuth(); loadWeather(); render(tools);
 </script>
 </body>
 </html>
