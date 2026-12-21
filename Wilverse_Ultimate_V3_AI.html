@@ -138,6 +138,16 @@ body.theme-dark .aiWarning,body.theme-purple .aiWarning{color:#fde68a!important}
 .authSwitch button{border:0;background:none;color:#08796d;font-weight:800;text-decoration:underline;cursor:pointer}
 .authDisclaimer{display:block;margin-top:18px;padding-top:12px;border-top:1px solid #eee;color:#777;font-size:11px;line-height:1.5}
 .authLogout{height:44px;padding:0 12px;border:2px solid #2B2B2B;border-radius:14px;background:#fff;font-weight:800;cursor:pointer}
+.authLegalLinks{margin-top:8px;display:flex;gap:12px;flex-wrap:wrap}
+.authLegalLinks button,.authPolicyBack{border:0;background:none;color:#08796d;font-weight:800;text-decoration:underline;cursor:pointer;padding:4px 0}
+.authConsent{display:flex;align-items:flex-start;gap:9px;font-size:12px!important;font-weight:500!important;line-height:1.5}
+.authConsent input{width:18px;height:18px;margin:1px 0 0;flex:0 0 auto}
+.authPolicy{position:fixed;inset:0;z-index:1010;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.55)}
+.authPolicyCard{width:min(100%,620px);max-height:85vh;overflow:auto;padding:22px;background:#fff;border:3px solid #2B2B2B;border-radius:22px;box-shadow:5px 6px 0 #2B2B2B}
+.authPolicyCard h2{margin:12px 0}
+.authPolicyCard h3{margin:18px 0 6px}
+.authPolicyCard p,.authPolicyCard li{font-size:14px;line-height:1.65;color:#444}
+.authPolicyCard ul{padding-left:22px}
 [hidden]{display:none!important}
 
 </style>
@@ -159,10 +169,18 @@ body.theme-dark .aiWarning,body.theme-purple .aiWarning{color:#fde68a!important}
    <label>Nama akun<input id="registerName" name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9._-]+" required></label>
    <label>Password (minimal 8 karakter)<input id="registerPassword" name="new-password" type="password" autocomplete="new-password" minlength="8" required></label>
    <label>Ulangi password<input id="registerConfirm" name="confirm-password" type="password" autocomplete="new-password" minlength="8" required></label>
+   <label class="authConsent"><input id="registerConsent" type="checkbox" required><span>Saya telah membaca dan menyetujui <button type="button" class="authPolicyBack" onclick="authPolicyOpen('terms')">Syarat &amp; Ketentuan</button> serta <button type="button" class="authPolicyBack" onclick="authPolicyOpen('privacy')">Kebijakan Privasi</button>.</span></label>
    <button class="btn" type="submit">Buat akun</button>
   </form>
   <div class="authSwitch" id="registerSwitch" hidden>Sudah punya akun? <button type="button" onclick="authShow('login')">Masuk</button></div>
   <small class="authDisclaimer">Mode demo saja: akun dan hash password disimpan di penyimpanan browser. Ini bukan autentikasi aman; data lokal bisa dihapus atau dimanipulasi dan akun tidak tersinkron ke perangkat lain. Jangan gunakan password penting atau membagikan password.</small>
+  <div class="authLegalLinks"><button type="button" onclick="authPolicyOpen('terms')">Syarat &amp; Ketentuan</button><button type="button" onclick="authPolicyOpen('privacy')">Kebijakan Privasi</button></div>
+ </div>
+</section>
+<section class="authPolicy" id="authPolicy" role="dialog" aria-modal="true" aria-labelledby="authPolicyTitle" hidden>
+ <div class="authPolicyCard" id="authPolicyCard" tabindex="-1">
+  <button type="button" class="authPolicyBack" onclick="authPolicyClose()">← Kembali</button>
+  <article id="authPolicyContent"></article>
  </div>
 </section>
 <div class="top"><img class="logo" src="https://i.pravatar.cc/100?img=12"><div style="display:flex;gap:8px;align-items:center"><button class="authLogout" type="button" onclick="authLogout()">Keluar</button><button class="menu" onclick="openTool('menu')">☰</button></div></div>
@@ -990,6 +1008,24 @@ document.addEventListener('click',e=>{const s=getWilSettings();const t=e.target.
 const WIL_DEMO_ACCOUNTS='wilverseDemoAccounts';
 const WIL_DEMO_SESSION='wilverseDemoSession';
 const WIL_DEMO_ITERATIONS=210000;
+const WIL_TERMS_VERSION='2026-12-21-v1';
+const WIL_POLICIES={
+ terms:`<h2 id="authPolicyTitle">Syarat &amp; Ketentuan Wilverse</h2>
+ <p>Terakhir diperbarui: 21 Desember 2026. Dengan membuat akun atau menggunakan Wilverse, kamu menyetujui ketentuan berikut.</p>
+ <h3>1. Layanan</h3><p>Wilverse adalah kumpulan alat bantu, hiburan, dan fitur berbasis web. Sebagian fitur bekerja di browser; sebagian lainnya dapat menghubungi layanan pihak ketiga, yang ketersediaan dan ketentuannya berada di luar kendali Wilverse.</p>
+ <h3>2. Akun demo</h3><p>Pendaftaran saat ini hanya demo lokal. Nama akun dan hash password disimpan di penyimpanan browser pada perangkat ini, sedangkan sesi login disimpan selama tab/sesi browser. Akun tidak diverifikasi atau disinkronkan ke server maupun perangkat lain. Data dapat hilang jika data situs/browser dihapus dan dapat dimanipulasi oleh orang yang mengakses perangkat atau browser. Jangan gunakan password penting atau password yang dipakai di layanan lain, dan jangan bagikan password.</p>
+ <h3>3. Penggunaan yang diperbolehkan</h3><p>Gunakan layanan secara wajar dan sesuai hukum. Jangan mengganggu layanan, mencoba mengakses data atau sistem tanpa izin, atau menggunakan alat untuk melanggar privasi, hak cipta, maupun hak orang lain. Kamu bertanggung jawab memastikan bahwa konten yang kamu masukkan atau olah boleh digunakan.</p>
+ <h3>4. Layanan pihak ketiga dan AI</h3><p>Permintaan fitur tertentu dapat dikirim ke penyedia pihak ketiga. Jika kamu memakai fitur AI, teks percakapan dan konfigurasi/kunci API akan dikirim ke provider yang kamu pilih. Periksa kebijakan penyedia tersebut dan jangan masukkan password, data sensitif, atau informasi pribadi orang lain. Wilverse tidak mengendalikan layanan atau kebijakan mereka.</p>
+ <h3>5. Ketersediaan dan tanggung jawab</h3><p>Layanan disediakan sebagaimana tersedia untuk demo dan dapat berubah, tidak tersedia, atau memberikan hasil yang tidak akurat. Periksa kembali hasil penting dan jangan mengandalkannya sebagai nasihat profesional atau layanan darurat. Sejauh diizinkan hukum, penggunaan layanan menjadi tanggung jawabmu.</p>
+ <h3>6. Perubahan</h3><p>Ketentuan dapat diperbarui saat layanan berubah. Periksa versi terbaru pada halaman ini sebelum menggunakan fitur. Persetujuan pendaftaran dicatat untuk versi yang berlaku saat akun dibuat.</p>`,
+ privacy:`<h2 id="authPolicyTitle">Kebijakan Privasi Wilverse</h2>
+ <p>Terakhir diperbarui: 21 Desember 2026. Kebijakan ini menjelaskan data yang digunakan oleh versi demo lokal Wilverse.</p>
+ <h3>1. Data akun</h3><p>Saat mendaftar, nama akun, salt dan hash password yang dibuat dengan PBKDF2, serta versi dan waktu persetujuan ketentuan disimpan di localStorage browser. Password asli tidak disimpan. Penanda sesi login disimpan di sessionStorage dan biasanya terhapus saat sesi/tab berakhir. Pemilik perangkat atau skrip yang berjalan pada situs yang sama mungkin dapat mengakses data browser; hash lokal bukan pengganti autentikasi server yang aman.</p>
+ <h3>2. Data lain di browser</h3><p>Pengaturan, catatan, dan data fitur tertentu dapat disimpan secara lokal di perangkat. Menghapus data situs/browser dapat menghapus data tersebut. Hindari memakai mode demo pada perangkat bersama dan keluar dari akun setelah selesai.</p>
+ <h3>3. Permintaan ke pihak ketiga</h3><p>Fitur cuaca, terjemahan, AI, dan fitur online lainnya dapat mengirim permintaan (termasuk teks atau input yang kamu berikan) langsung ke layanan pihak ketiga terkait. Layanan tersebut dapat menerima informasi koneksi seperti alamat IP sesuai cara kerja web serta kebijakan mereka. Tinjau kebijakan provider sebelum mengirim data; jangan masukkan data sensitif.</p>
+ <h3>4. Pengelolaan dan penghapusan</h3><p>Wilverse versi demo ini tidak mengirim akun demo ke server Wilverse dan tidak menyediakan pemulihan akun. Kamu dapat menghapus data akun melalui pengaturan penyimpanan situs/browser pada perangkat. Data yang telah dikirim ke provider pihak ketiga tunduk pada kebijakan provider tersebut.</p>
+ <h3>5. Perubahan kebijakan</h3><p>Kebijakan ini dapat diperbarui. Perubahan penting akan ditandai dengan versi persetujuan yang baru.</p>`
+};
 function authAccounts(){
  const raw=localStorage.getItem(WIL_DEMO_ACCOUNTS);
  if(raw===null)return [];
@@ -1014,21 +1050,31 @@ function authHash(password,salt){
  return keyMaterial.then(key=>window.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:WIL_DEMO_ITERATIONS,hash:'SHA-256'},key,256));
 }
 function authBase64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes)));}
+function authPolicyOpen(type){
+ const content=WIL_POLICIES[type];
+ if(!content)return;
+ document.getElementById('authPolicyContent').innerHTML=content;
+ document.getElementById('authPolicy').hidden=false;
+ document.getElementById('authPolicyCard')?.focus();
+}
+function authPolicyClose(){document.getElementById('authPolicy').hidden=true;}
 async function authRegister(event){
  event.preventDefault();
  const name=document.getElementById('registerName').value.trim();
  const password=document.getElementById('registerPassword').value;
  const confirmPassword=document.getElementById('registerConfirm').value;
+ const consent=document.getElementById('registerConsent').checked;
  const notice=document.getElementById('authNotice');
  if(!/^[A-Za-z0-9._-]{3,24}$/.test(name)){notice.textContent='Nama akun harus 3–24 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';return;}
  if(password.length<8){notice.textContent='Password minimal 8 karakter.';return;}
  if(password!==confirmPassword){notice.textContent='Konfirmasi password tidak sama.';return;}
+ if(!consent){notice.textContent='Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk mendaftar.';return;}
  try{
   const accounts=authAccounts();
   if(accounts.some(account=>account.name.toLowerCase()===name.toLowerCase())){notice.textContent='Nama akun sudah digunakan di browser ini.';return;}
   const salt=window.crypto.getRandomValues(new Uint8Array(16));
   const hash=await authHash(password,salt);
-  accounts.push({name,salt:authBase64(salt),hash:authBase64(hash)});
+  accounts.push({name,salt:authBase64(salt),hash:authBase64(hash),termsVersion:WIL_TERMS_VERSION,termsAcceptedAt:new Date().toISOString()});
   localStorage.setItem(WIL_DEMO_ACCOUNTS,JSON.stringify(accounts));
   document.getElementById('registerForm').reset();
   document.getElementById('loginName').value=name;
@@ -1061,6 +1107,8 @@ function authLogout(){
 function initDemoAuth(){
  document.getElementById('loginForm').addEventListener('submit',authLogin);
  document.getElementById('registerForm').addEventListener('submit',authRegister);
+ document.getElementById('authPolicy').addEventListener('click',event=>{if(event.target.id==='authPolicy')authPolicyClose();});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape')authPolicyClose();});
  const sessionName=sessionStorage.getItem(WIL_DEMO_SESSION);
  if(!sessionName)return;
  try{
