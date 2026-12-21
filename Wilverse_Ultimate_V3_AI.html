@@ -122,6 +122,7 @@ body.wil-hide-badges .card .badge{display:none!important}
 .chessSquare:focus-visible{outline:3px solid #146c5b;outline-offset:-3px;z-index:1}
 .chessStatus{text-align:center;font-weight:800;margin:8px 0}
 .chessMoves{max-height:160px;overflow:auto;padding:10px;border-radius:12px;background:#f5f2ee;font-size:13px;line-height:1.7;white-space:pre-wrap}
+.phoneScanPreview{display:block;max-width:100%;max-height:280px;margin:10px auto;border-radius:14px;object-fit:contain}
 
 /* Wilverse AI */
 .aiShell{height:min(66vh,620px);display:flex;flex-direction:column;background:linear-gradient(145deg,rgba(24,18,48,.96),rgba(48,29,91,.96));border:1px solid rgba(167,123,232,.55);border-radius:22px;overflow:hidden;color:#f7f2ff;box-shadow:0 18px 45px rgba(43,20,80,.28)}
@@ -249,6 +250,7 @@ const tools=[
 {id:'kompresvid',cat:'Canvas',cls:'c3',icon:'🎬',title:'Info Kompres Video',desc:'Panduan kecilin video tanpa aplikasi'},
 {id:'wifi',cat:'Utilities',cls:'c4',icon:'📶',title:'Cek Kecepatan Net',desc:'Tes kecepatan internet kamu'},
 {id:'deviceinfo',cat:'Utilities',cls:'c5',icon:'📱',title:'Info Device HP',desc:'Lihat jenis perangkat, browser, layar, bahasa, dan status internet'},
+{id:'phonephoto',cat:'Utilities',cls:'c6',icon:'🔎',title:'Deteksi Info HP dari Foto',desc:'Baca model dan spesifikasi dari screenshot Tentang Telepon'},
 {id:'screenshot',cat:'Canvas',cls:'c5',icon:'📸',title:'Foto Full Web',desc:'Panduan screenshot panjang'},
 {id:'translate',cat:'AI',cls:'c6',icon:'🌐',title:'Translate',desc:'Indonesia <-> Inggris cepat'},
 {id:'zodiak',cat:'Utilities',cls:'c7',icon:'⭐',title:'Zodiak & Weton',desc:'Cek zodiak dari tanggal lahir'},
@@ -284,7 +286,7 @@ function render(list){const g=document.getElementById('grid'); g.innerHTML=''; d
 function filterCat(c,el){curCat=c;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));el.classList.add('active');doSearch()}
 function doSearch(){const q=document.getElementById('search').value.toLowerCase(); let f=tools.filter(t=>(curCat=='Semua'||t.cat==curCat)&&(t.title.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q))); render(f);}
 function goHome(el){document.querySelectorAll('.bnav').forEach(x=>x.classList.remove('active'));el.classList.add('active');window.scrollTo({top:0,behavior:'smooth'})}
-function closeModal(){document.getElementById('modal').classList.remove('open'); try{speechSynthesis.cancel()}catch(e){}}
+function closeModal(){document.getElementById('modal').classList.remove('open');if(phonePhotoPreviewUrl){URL.revokeObjectURL(phonePhotoPreviewUrl);phonePhotoPreviewUrl=null;} try{speechSynthesis.cancel()}catch(e){}}
 function openTool(id){
 const m=document.getElementById('modal'); const s=document.getElementById('sheet'); m.classList.add('open');
 let h=`<span style="float:right;font-size:22px;cursor:pointer" onclick="closeModal()">✕</span>`;
@@ -393,6 +395,7 @@ if(id=='nada') h+=`<input type="file" id="nadaFile" accept="audio/*" class="fiel
 if(id=='kompresvid') h+=`<div class="result">Cara kecilin video tanpa aplikasi:\n1. Buka WhatsApp > Kirim video ke diri sendiri (Pesan ke diri sendiri)\n2. Pilih kualitas HD / Standar, otomatis kekompres\n\nAtau di HP:\n- Android: Buka Galeri > Edit > Ekspor 720p\n- iPhone: Pengaturan > Kamera > Rekam Video > 720p\n\nVideo asli kamu tetap aman, tidak diupload.</div>`;
 if(id=='wifi') h+=`<button class="btn" onclick="tesSpeed()">Tes Kecepatan</button><div class="result" id="speedRes">Klik tombol, kita download file kecil 1MB untuk ngetes.</div>`;
 if(id=='deviceinfo') h+=`<div class="result" id="deviceDetails">Memuat informasi perangkat...</div><button class="btn" style="margin-top:10px" onclick="refreshDeviceInfo()">↻ Perbarui Info</button><p style="font-size:12px;color:#888;margin-top:10px">Informasi dibaca dari browser. Browser tidak memberikan akses ke IMEI, serial, atau model perangkat yang spesifik.</p>`;
+if(id=='phonephoto') h+=`<p style="font-size:13px;color:#666;margin-bottom:10px">Pilih screenshot halaman “Tentang telepon” atau “About phone”. Foto diproses di browser dan tidak diunggah. OCR membutuhkan internet untuk mengunduh mesin baca teks saat pertama kali dipakai.</p><input id="phonePhotoFile" type="file" accept="image/*" class="field" onchange="previewPhonePhoto(event)"><img id="phonePhotoPreview" class="phoneScanPreview" alt="Pratinjau screenshot perangkat" hidden><button class="btn" onclick="detectPhoneFromPhoto()">🔎 Baca Info dari Foto</button><div class="result" id="phonePhotoResult" aria-live="polite">Informasi yang tidak tertulis di gambar tidak bisa dideteksi.</div><div class="result" id="phonePhotoRaw" style="font-size:12px;white-space:pre-wrap" hidden></div>`;
 if(id=='screenshot') h+=`<div class="result">Cara Screenshot Panjang:\n\nAndroid (Samsung / Xiaomi / Vivo):\n1. Screenshot biasa (Tombol Power + Volume Bawah)\n2. Muncul tombol "Gulir / Scroll" - klik itu\n3. Tunggu sampai bawah, lalu Simpan\n\nAndroid lain: Buka Chrome > Titik 3 > Bagikan > Screenshot Panjang\n\niPhone: Screenshot > Klik preview > Pilih "Halaman Penuh" > Simpan PDF</div>`;
 if(id=='translate') h+=`<textarea id="trText" class="field" rows="3" placeholder="Ketik Indonesia...">Halo, apa kabar?</textarea><div class="row"><button class="btn" onclick="translateKe('en')">Ke Inggris</button><button class="btn btn2" onclick="translateKe('id')">Ke Indonesia</button></div><div class="result" id="trRes"></div>`;
 if(id=='zodiak') h+=`<input type="date" id="zodiakTgl" class="field"><button class="btn" onclick="cekZodiak()">Cek Zodiak</button><div class="result" id="zodiakRes"></div>`;
@@ -722,6 +725,65 @@ function hitungBMI(){
 }
 function acakNama(){const arr=document.getElementById('acakList').value.split(',').map(s=>s.trim()).filter(Boolean); const win=arr[Math.floor(Math.random()*arr.length)]; document.getElementById('acakRes').innerText=`🎉 PEMENANG: ${win} 🎉`;}
 function buatNada(){const f=document.getElementById('nadaFile').files[0]; if(!f) return alert('Pilih lagu milikmu dulu'); const start=+document.getElementById('nadaStart').value; const audio=document.getElementById('nadaAudio'); audio.src=URL.createObjectURL(f); audio.currentTime=start; audio.play(); setTimeout(()=>audio.pause(),30000); alert('Memutar 30 detik dari detik ke-'+start+'. Ini preview, bukan download lagu bajakan.');}
+let phonePhotoPreviewUrl=null,phonePhotoBusy=false;
+function previewPhonePhoto(event){
+ const file=event.target.files?.[0],preview=document.getElementById('phonePhotoPreview');
+ if(!preview)return;
+ if(phonePhotoPreviewUrl)URL.revokeObjectURL(phonePhotoPreviewUrl);
+ phonePhotoPreviewUrl=null;
+ if(!file){preview.hidden=true;preview.removeAttribute('src');return;}
+ if(!file.type.startsWith('image/')){document.getElementById('phonePhotoResult').innerText='Pilih file gambar yang valid.';event.target.value='';preview.hidden=true;return;}
+ phonePhotoPreviewUrl=URL.createObjectURL(file);preview.src=phonePhotoPreviewUrl;preview.hidden=false;
+ document.getElementById('phonePhotoResult').innerText='Foto siap dibaca. Pastikan tulisan terlihat jelas.';
+ document.getElementById('phonePhotoRaw').hidden=true;
+}
+function phonePhotoFindValue(lines,pattern){
+ const index=lines.findIndex(line=>pattern.test(line));
+ if(index<0)return'';
+ const same=lines[index].replace(pattern,'').replace(/^[\s:：\-–]+/,'').trim();
+ if(same&&same.length>1)return same;
+ return lines.slice(index+1,index+3).find(line=>line&&line.length>1)||'';
+}
+function parsePhonePhotoText(text){
+ const lines=text.split(/\r?\n/).map(line=>line.replace(/[|]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+ const value=(patterns)=>phonePhotoFindValue(lines,new RegExp(`(?:${patterns})\\s*[:：]?\\s*`,'i'));
+ const model=value('nama\\s*perangkat|device\\s*name|nomor\\s*model|model\\s*number|model');
+ const android=value('versi\\s*android|android\\s*version|android');
+ const uiLine=lines.findIndex(line=>/(funtouch\s*os|origin\s*os|hyperos|miui|one\s*ui|coloros|oxygenos|harmonyos|magic\s*os)/i.test(line));
+ const ui=uiLine<0?'':(lines[uiLine].match(/(?:funtouch\s*os|origin\s*os|hyperos|miui|one\s*ui|coloros|oxygenos|harmonyos|magic\s*os)(?:\s*\d+(?:\.\d+)*)?/i)||[])[0]||lines[uiLine];
+ const uiVersion=uiLine>0&&/^\d{1,2}(?:\.\d+)?$/.test(lines[uiLine-1])?lines[uiLine-1]:'';
+ const processor=value('prosesor|processor|cpu');
+ const ram=value('ram|memori\\s*akses\\s*acak');
+ const storage=value('penyimpanan(?:\\s*telepon)?|storage|kapasitas\\s*penyimpanan');
+ const brandLine=lines.find(line=>/\b(vivo|oppo|realme|xiaomi|redmi|samsung|huawei|honor|motorola|infinix|tecno|itel|asus|oneplus|google\s+pixel)\b/i.test(line)&&line.length<60)||'';
+ return{model:model||brandLine,android:android?(/\d{1,2}(?:\.\d+)?/.exec(android)||[])[0]||android:'',ui:uiVersion?`${ui} ${uiVersion}`:ui,processor,ram,storage,lines};
+}
+function renderPhonePhotoInfo(info,rawText){
+ const result=document.getElementById('phonePhotoResult'),raw=document.getElementById('phonePhotoRaw');
+ const fields=[['Merek / model',info.model],['Versi Android',info.android],['Antarmuka sistem',info.ui],['Prosesor',info.processor],['RAM',info.ram],['Penyimpanan',info.storage]].filter(([,v])=>v);
+ result.innerText=fields.length?`Info yang terbaca dari screenshot:\n${fields.map(([label,value])=>`• ${label}: ${value}`).join('\n')}\n\nHasil OCR bisa keliru. Cocokkan dengan tulisan pada gambar.`:'Belum dapat mengenali spesifikasi. Coba screenshot halaman “Tentang telepon” yang lebih jelas.';
+ raw.innerText=`Teks yang terbaca:\n${rawText.trim()||'(tidak ada teks yang dikenali)'}`;
+ raw.hidden=false;
+}
+async function detectPhoneFromPhoto(){
+ const file=document.getElementById('phonePhotoFile')?.files?.[0],result=document.getElementById('phonePhotoResult');
+ if(!file){result.innerText='Pilih screenshot “Tentang telepon” dulu.';return;}
+ if(!file.type.startsWith('image/')){result.innerText='File yang dipilih bukan gambar.';return;}
+ if(file.size>15*1024*1024){result.innerText='Ukuran gambar maksimal 15 MB.';return;}
+ if(phonePhotoBusy)return;
+ phonePhotoBusy=true;result.innerText='Menyiapkan OCR...';
+ let worker;
+ try{
+  await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',()=>!!window.Tesseract?.createWorker);
+  worker=await window.Tesseract.createWorker('eng+ind',1,{logger:message=>{
+   if(message.status==='recognizing text')result.innerText=`Membaca tulisan di gambar... ${Math.round((message.progress||0)*100)}%`;
+   else if(message.status==='loading language traineddata')result.innerText='Mengunduh data bahasa OCR...';
+  }});
+  const {data}=await worker.recognize(file);
+  renderPhonePhotoInfo(parsePhonePhotoText(data.text||''),data.text||'');
+ }catch(error){result.innerText=`Gagal membaca gambar: ${error.message||'OCR tidak dapat dimulai.'} Periksa koneksi internet, lalu coba lagi.`;}
+ finally{if(worker)await worker.terminate().catch(()=>{});phonePhotoBusy=false;}
+}
 function refreshDeviceInfo(){
  const box=document.getElementById('deviceDetails');
  if(!box)return;
