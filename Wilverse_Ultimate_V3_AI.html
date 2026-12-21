@@ -251,6 +251,7 @@ const tools=[
 {id:'kompresvid',cat:'Canvas',cls:'c3',icon:'🎬',title:'Info Kompres Video',desc:'Panduan kecilin video tanpa aplikasi'},
 {id:'wifi',cat:'Utilities',cls:'c4',icon:'📶',title:'Cek Kecepatan Net',desc:'Tes kecepatan internet kamu'},
 {id:'deviceinfo',cat:'Utilities',cls:'c5',icon:'📱',title:'Info Device HP',desc:'Lihat jenis perangkat, browser, layar, bahasa, dan status internet'},
+{id:'cyberglossary',cat:'Utilities',cls:'c6',icon:'🛡️',title:'Kamus Siber',desc:'Kenali jenis hacker dan istilah keamanan digital'},
 {id:'phonephoto',cat:'Utilities',cls:'c6',icon:'🔎',title:'Deteksi Info HP dari Foto',desc:'Baca model dan spesifikasi dari screenshot Tentang Telepon'},
 {id:'screenshot',cat:'Canvas',cls:'c5',icon:'📸',title:'Foto Full Web',desc:'Panduan screenshot panjang'},
 {id:'translate',cat:'AI',cls:'c6',icon:'🌐',title:'Translate',desc:'Indonesia <-> Inggris cepat'},
@@ -401,6 +402,7 @@ if(id=='nada') h+=`<input type="file" id="nadaFile" accept="audio/*" class="fiel
 if(id=='kompresvid') h+=`<div class="result">Cara kecilin video tanpa aplikasi:\n1. Buka WhatsApp > Kirim video ke diri sendiri (Pesan ke diri sendiri)\n2. Pilih kualitas HD / Standar, otomatis kekompres\n\nAtau di HP:\n- Android: Buka Galeri > Edit > Ekspor 720p\n- iPhone: Pengaturan > Kamera > Rekam Video > 720p\n\nVideo asli kamu tetap aman, tidak diupload.</div>`;
 if(id=='wifi') h+=`<button class="btn" onclick="tesSpeed()">Tes Kecepatan</button><div class="result" id="speedRes">Klik tombol, kita download file kecil 1MB untuk ngetes.</div>`;
 if(id=='deviceinfo') h+=`<div class="result" id="deviceDetails">Memuat informasi perangkat...</div><button class="btn" style="margin-top:10px" onclick="refreshDeviceInfo()">↻ Perbarui Info</button><p style="font-size:12px;color:#888;margin-top:10px">Informasi dibaca dari browser. Browser tidak memberikan akses ke IMEI, serial, atau model perangkat yang spesifik.</p>`;
+if(id=='cyberglossary') h+=`<p style="font-size:13px;color:#666;margin-bottom:10px">Belajar istilah keamanan siber untuk melindungi akun dan perangkat. Materi ini bersifat edukasi dan tidak mengajarkan membobol sistem.</p><input id="cyberSearch" class="field" placeholder="Cari istilah, misalnya white hat atau phishing..." oninput="renderCyberGlossary()"><select id="cyberCategory" class="field" onchange="renderCyberGlossary()"><option value="Semua">Semua kategori</option><option value="Jenis hacker">Jenis hacker</option><option value="Ancaman">Ancaman</option><option value="Perlindungan">Perlindungan</option></select><div id="cyberTermsCount" style="font-size:12px;color:#777;margin:4px 0 8px" aria-live="polite"></div><div id="cyberTermsList"></div><div class="result" style="margin-top:12px;font-size:12px">Gunakan pengetahuan keamanan hanya pada akun dan sistem milikmu atau yang kamu punya izin tertulis untuk uji.</div>`;
 if(id=='phonephoto') h+=`<p style="font-size:13px;color:#666;margin-bottom:10px">Pilih screenshot halaman “Tentang telepon” atau “About phone”. Foto diproses di browser dan tidak diunggah. OCR membutuhkan internet untuk mengunduh mesin baca teks saat pertama kali dipakai.</p><input id="phonePhotoFile" type="file" accept="image/*" class="field" onchange="previewPhonePhoto(event)"><img id="phonePhotoPreview" class="phoneScanPreview" alt="Pratinjau screenshot perangkat" hidden><button class="btn" onclick="detectPhoneFromPhoto()">🔎 Baca Info dari Foto</button><div class="result" id="phonePhotoResult" aria-live="polite">Informasi yang tidak tertulis di gambar tidak bisa dideteksi.</div><div class="result" id="phonePhotoRaw" style="font-size:12px;white-space:pre-wrap" hidden></div>`;
 if(id=='screenshot') h+=`<div class="result">Cara Screenshot Panjang:\n\nAndroid (Samsung / Xiaomi / Vivo):\n1. Screenshot biasa (Tombol Power + Volume Bawah)\n2. Muncul tombol "Gulir / Scroll" - klik itu\n3. Tunggu sampai bawah, lalu Simpan\n\nAndroid lain: Buka Chrome > Titik 3 > Bagikan > Screenshot Panjang\n\niPhone: Screenshot > Klik preview > Pilih "Halaman Penuh" > Simpan PDF</div>`;
 if(id=='translate') h+=`<textarea id="trText" class="field" rows="3" placeholder="Ketik Indonesia...">Halo, apa kabar?</textarea><div class="row"><button class="btn" onclick="translateKe('en')">Ke Inggris</button><button class="btn btn2" onclick="translateKe('id')">Ke Indonesia</button></div><div class="result" id="trRes"></div>`;
@@ -439,6 +441,7 @@ if(id=='htmlstudio') h+=`<div class="result" style="font-size:13px">Satu editor 
 </div>`
 s.innerHTML=h;
 if(id=='deviceinfo') refreshDeviceInfo();
+if(id=='cyberglossary') renderCyberGlossary();
 if(id=='htmlstudio') htmlStudioInit();
 if(id=='wordgame') newWord();
 if(id=='guessgame') resetTebak();
@@ -454,6 +457,42 @@ if(id=='quotes') acakQuotes();
 if(id=='cuaca2') jamDunia();
 if(id=='jadwal') loadKalender();
 if(id=='ramadhan') hitungRamadhan();
+}
+const CYBER_GLOSSARY=[
+ {term:'White hat',category:'Jenis hacker',description:'Profesional keamanan yang menguji sistem dengan izin untuk menemukan dan membantu memperbaiki kelemahan.'},
+ {term:'Black hat',category:'Jenis hacker',description:'Pelaku yang mengakses atau merusak sistem tanpa izin, mencuri data, atau mencari keuntungan secara melanggar hukum.'},
+ {term:'Gray hat',category:'Jenis hacker',description:'Istilah untuk aktivitas yang berada di area abu-abu; menemukan kelemahan tanpa izin tetap dapat melanggar hukum meskipun tidak berniat jahat.'},
+ {term:'Penetration tester',category:'Jenis hacker',description:'Penguji keamanan yang bekerja berdasarkan izin, ruang lingkup, dan aturan yang disepakati untuk membantu organisasi memperkuat sistem.'},
+ {term:'Hacktivist',category:'Jenis hacker',description:'Orang atau kelompok yang memakai aksi digital untuk menyuarakan tujuan politik atau sosial. Akses tanpa izin tetap berisiko merugikan orang lain dan melanggar hukum.'},
+ {term:'Phishing',category:'Ancaman',description:'Penipuan yang menyamar sebagai pihak tepercaya untuk membujuk korban membuka tautan atau menyerahkan kata sandi, kode OTP, maupun data pribadi.'},
+ {term:'Malware',category:'Ancaman',description:'Perangkat lunak berbahaya yang dapat mencuri data, mengganggu perangkat, atau melakukan tindakan tanpa sepengetahuan pemilik.'},
+ {term:'Social engineering',category:'Ancaman',description:'Manipulasi psikologis untuk membuat seseorang membocorkan informasi atau melakukan tindakan yang membahayakan keamanan.'},
+ {term:'Kebocoran data',category:'Ancaman',description:'Terbukanya data pribadi atau rahasia kepada pihak yang tidak berwenang, misalnya akibat akun dibobol atau kesalahan konfigurasi.'},
+ {term:'Kerentanan',category:'Ancaman',description:'Kelemahan pada aplikasi, perangkat, atau konfigurasi yang mungkin disalahgunakan. Perbarui perangkat lunak dan laporkan temuan secara bertanggung jawab.'},
+ {term:'MFA / autentikasi dua langkah',category:'Perlindungan',description:'Lapisan verifikasi tambahan selain kata sandi. Jangan pernah berikan kode OTP atau persetujuan login kepada orang lain.'},
+ {term:'Passkey',category:'Perlindungan',description:'Metode masuk berbasis kunci kriptografi yang tersimpan di perangkat atau pengelola kredensial, dan dapat membantu mencegah phishing.'},
+ {term:'Password manager',category:'Perlindungan',description:'Aplikasi tepercaya untuk membuat dan menyimpan kata sandi unik. Lindungi dengan kata sandi utama yang kuat dan MFA.'},
+ {term:'Pembaruan keamanan',category:'Perlindungan',description:'Pembaruan sistem atau aplikasi yang menutup kelemahan dan memperbaiki masalah keamanan. Aktifkan pembaruan otomatis jika tersedia.'},
+ {term:'Cadangan (backup)',category:'Perlindungan',description:'Salinan data penting yang disimpan terpisah agar dapat dipulihkan jika perangkat rusak, hilang, atau terkena ransomware.'},
+ {term:'Enkripsi',category:'Perlindungan',description:'Mengubah data menjadi bentuk yang hanya dapat dibaca dengan kunci yang sesuai. Gunakan koneksi HTTPS dan enkripsi perangkat.'},
+ {term:'Responsible disclosure',category:'Perlindungan',description:'Melaporkan kerentanan secara privat kepada pemilik sistem, mengikuti kebijakan mereka, dan memberi waktu untuk memperbaikinya sebelum dipublikasikan.'}
+];
+function renderCyberGlossary(){
+ const list=document.getElementById('cyberTermsList'),count=document.getElementById('cyberTermsCount');
+ if(!list||!count)return;
+ const query=(document.getElementById('cyberSearch')?.value||'').trim().toLocaleLowerCase('id');
+ const category=document.getElementById('cyberCategory')?.value||'Semua';
+ const matches=CYBER_GLOSSARY.filter(item=>(category==='Semua'||item.category===category)&&(!query||`${item.term} ${item.category} ${item.description}`.toLocaleLowerCase('id').includes(query)));
+ list.replaceChildren();count.textContent=`${matches.length} istilah`;
+ if(!matches.length){const empty=document.createElement('div');empty.className='result';empty.textContent='Istilah tidak ditemukan. Coba kata pencarian lain.';list.appendChild(empty);return;}
+ matches.forEach(item=>{
+  const card=document.createElement('div');card.className='result';card.style.marginBottom='9px';
+  const heading=document.createElement('div');heading.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px';
+  const term=document.createElement('b');term.textContent=item.term;
+  const badge=document.createElement('small');badge.textContent=item.category;badge.style.cssText='font-size:10px;padding:4px 7px;border-radius:20px;background:#eee;color:#555';
+  const description=document.createElement('p');description.textContent=item.description;description.style.cssText='font-size:13px;line-height:1.55';
+  heading.append(term,badge);card.append(heading,description);list.appendChild(card);
+ });
 }
 const PROFILE_PHOTOS = [
  'https://i.pravatar.cc/160?img=12',
