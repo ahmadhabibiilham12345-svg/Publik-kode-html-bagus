@@ -178,6 +178,7 @@ const tools=[
 {id:'nada',cat:'AI',cls:'c2',icon:'🎵',title:'Nada Dering Maker',desc:'Potong lagu jadi 30 detik'},
 {id:'kompresvid',cat:'Canvas',cls:'c3',icon:'🎬',title:'Info Kompres Video',desc:'Panduan kecilin video tanpa aplikasi'},
 {id:'wifi',cat:'Utilities',cls:'c4',icon:'📶',title:'Cek Kecepatan Net',desc:'Tes kecepatan internet kamu'},
+{id:'deviceinfo',cat:'Utilities',cls:'c5',icon:'📱',title:'Info Device HP',desc:'Lihat jenis perangkat, browser, layar, bahasa, dan status internet'},
 {id:'screenshot',cat:'Canvas',cls:'c5',icon:'📸',title:'Foto Full Web',desc:'Panduan screenshot panjang'},
 {id:'translate',cat:'AI',cls:'c6',icon:'🌐',title:'Translate',desc:'Indonesia <-> Inggris cepat'},
 {id:'zodiak',cat:'Utilities',cls:'c7',icon:'⭐',title:'Zodiak & Weton',desc:'Cek zodiak dari tanggal lahir'},
@@ -320,6 +321,7 @@ if(id=='acak') h+=`<textarea id="acakList" class="field" rows="3" placeholder="T
 if(id=='nada') h+=`<input type="file" id="nadaFile" accept="audio/*" class="field"><label>Dari detik ke-</label><input id="nadaStart" type="number" value="0" class="field"><button class="btn" onclick="buatNada()">Potong 30 Detik</button><audio id="nadaAudio" controls style="width:100%;margin-top:10px"></audio><p style="font-size:12px;color:#888">Hanya untuk lagu milikmu / bebas hak cipta. Bukan untuk download lagu bajakan.</p>`;
 if(id=='kompresvid') h+=`<div class="result">Cara kecilin video tanpa aplikasi:\n1. Buka WhatsApp > Kirim video ke diri sendiri (Pesan ke diri sendiri)\n2. Pilih kualitas HD / Standar, otomatis kekompres\n\nAtau di HP:\n- Android: Buka Galeri > Edit > Ekspor 720p\n- iPhone: Pengaturan > Kamera > Rekam Video > 720p\n\nVideo asli kamu tetap aman, tidak diupload.</div>`;
 if(id=='wifi') h+=`<button class="btn" onclick="tesSpeed()">Tes Kecepatan</button><div class="result" id="speedRes">Klik tombol, kita download file kecil 1MB untuk ngetes.</div>`;
+if(id=='deviceinfo') h+=`<div class="result" id="deviceDetails">Memuat informasi perangkat...</div><button class="btn" style="margin-top:10px" onclick="refreshDeviceInfo()">↻ Perbarui Info</button><p style="font-size:12px;color:#888;margin-top:10px">Informasi dibaca dari browser. Browser tidak memberikan akses ke IMEI, serial, atau model perangkat yang spesifik.</p>`;
 if(id=='screenshot') h+=`<div class="result">Cara Screenshot Panjang:\n\nAndroid (Samsung / Xiaomi / Vivo):\n1. Screenshot biasa (Tombol Power + Volume Bawah)\n2. Muncul tombol "Gulir / Scroll" - klik itu\n3. Tunggu sampai bawah, lalu Simpan\n\nAndroid lain: Buka Chrome > Titik 3 > Bagikan > Screenshot Panjang\n\niPhone: Screenshot > Klik preview > Pilih "Halaman Penuh" > Simpan PDF</div>`;
 if(id=='translate') h+=`<textarea id="trText" class="field" rows="3" placeholder="Ketik Indonesia...">Halo, apa kabar?</textarea><div class="row"><button class="btn" onclick="translateKe('en')">Ke Inggris</button><button class="btn btn2" onclick="translateKe('id')">Ke Indonesia</button></div><div class="result" id="trRes"></div>`;
 if(id=='zodiak') h+=`<input type="date" id="zodiakTgl" class="field"><button class="btn" onclick="cekZodiak()">Cek Zodiak</button><div class="result" id="zodiakRes"></div>`;
@@ -355,6 +357,7 @@ if(id=='htmlstudio') h+=`<div class="result" style="font-size:13px">Satu editor 
  <div><b>🌐 Live Preview</b><iframe id="studioFrame" title="Preview website" sandbox="allow-scripts allow-forms" style="width:100%;height:320px;border:2px solid #222;border-radius:14px;background:white;margin-top:8px"></iframe></div>
 </div>`
 s.innerHTML=h;
+if(id=='deviceinfo') refreshDeviceInfo();
 if(id=='htmlstudio') htmlStudioInit();
 if(id=='wordgame') newWord();
 if(id=='guessgame') resetTebak();
@@ -565,6 +568,30 @@ function hitungBMI(){
 }
 function acakNama(){const arr=document.getElementById('acakList').value.split(',').map(s=>s.trim()).filter(Boolean); const win=arr[Math.floor(Math.random()*arr.length)]; document.getElementById('acakRes').innerText=`🎉 PEMENANG: ${win} 🎉`;}
 function buatNada(){const f=document.getElementById('nadaFile').files[0]; if(!f) return alert('Pilih lagu milikmu dulu'); const start=+document.getElementById('nadaStart').value; const audio=document.getElementById('nadaAudio'); audio.src=URL.createObjectURL(f); audio.currentTime=start; audio.play(); setTimeout(()=>audio.pause(),30000); alert('Memutar 30 detik dari detik ke-'+start+'. Ini preview, bukan download lagu bajakan.');}
+function refreshDeviceInfo(){
+ const box=document.getElementById('deviceDetails');
+ if(!box)return;
+ const ua=navigator.userAgent||'';
+ const platform=navigator.userAgentData?.platform||navigator.platform||'';
+ const mobile=navigator.userAgentData?.mobile;
+ const isIPad=/iPad/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const type=mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua)?'HP':isIPad||/Tablet|Android(?!.*Mobile)/i.test(ua)?'Tablet':'Desktop';
+ const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)||isIPad?'iOS / iPadOS':/Windows/i.test(platform+' '+ua)?'Windows':/Mac/i.test(platform+' '+ua)?'macOS':/Linux/i.test(platform+' '+ua)?'Linux':platform||'Tidak diketahui';
+ const browserMatch=[[/EdgA?\/([\d.]+)/,'Microsoft Edge'],[/OPR\/([\d.]+)/,'Opera'],[/SamsungBrowser\/([\d.]+)/,'Samsung Internet'],[/FxiOS\/([\d.]+)/,'Firefox'],[/Firefox\/([\d.]+)/,'Firefox'],[/CriOS\/([\d.]+)/,'Chrome'],[/Chrome\/([\d.]+)/,'Chrome'],[/Version\/([\d.]+).*Safari/,'Safari']].map(([pattern,name])=>({match:ua.match(pattern),name})).find(item=>item.match);
+ const browser=browserMatch?`${browserMatch.name} ${browserMatch.match[1]}`:navigator.userAgentData?.brands?.find(brand=>!brand.brand.includes('Not'))?.brand||'Browser tidak diketahui';
+ const scr=window.screen;
+ box.innerText=[
+  `Jenis perangkat: ${type}`,
+  `Sistem operasi: ${os}`,
+  `Browser: ${browser}`,
+  `Ukuran layar: ${scr.width} × ${scr.height} px`,
+  `Area layar tersedia: ${scr.availWidth} × ${scr.availHeight} px`,
+  `Ukuran halaman: ${window.innerWidth} × ${window.innerHeight} px`,
+  `Skala layar: ${window.devicePixelRatio||1}x`,
+  `Bahasa: ${navigator.languages?.join(', ')||navigator.language||'Tidak diketahui'}`,
+  `Status internet: ${navigator.onLine?'Online':'Offline'}`
+ ].join('\n');
+}
 async function tesSpeed(){const box=document.getElementById('speedRes'); box.innerText='Mengukur...'; const start=Date.now(); try{await fetch('https://upload.wikimedia.org/wikipedia/commons/3/3f/Walking_tiger_female.jpg?'+Date.now()); const dur=(Date.now()-start)/1000; const mbps=(1.1*8/dur).toFixed(1); box.innerText=`Perkiraan kecepatan: ~${mbps} Mbps\nWaktu: ${dur.toFixed(2)} detik untuk 1,1 MB\n\nIni perkiraan kasar. Untuk akurat, buka speedtest.net`;}catch(e){box.innerText='Gagal, cek internet'}}
 async function translateKe(to){const t=document.getElementById('trText').value; const box=document.getElementById('trRes'); box.innerText='Menerjemahkan...'; try{const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(t)}&langpair=${to=='en'?'id|en':'en|id'}`); const j=await r.json(); box.innerText=j.responseData.translatedText;}catch(e){box.innerText='Gagal, cek internet'}}
 function cekZodiak(){const d=new Date(document.getElementById('zodiakTgl').value); if(!d.getTime()) return alert('Pilih tanggal'); const m=d.getMonth()+1, day=d.getDate(); const z=[['Capricorn',19],['Aquarius',18],['Pisces',20],['Aries',19],['Taurus',20],['Gemini',20],['Cancer',22],['Leo',22],['Virgo',22],['Libra',21],['Scorpio',21],['Sagitarius',21],['Capricorn',31]]; const nama=day<=z[m-1][1]?z[m-1][0]:z[m][0]; document.getElementById('zodiakRes').innerText=`Zodiak kamu: ${nama}\nTanggal lahir: ${d.toLocaleDateString('id-ID')}\n\nIni hanya untuk hiburan ya!`;}
