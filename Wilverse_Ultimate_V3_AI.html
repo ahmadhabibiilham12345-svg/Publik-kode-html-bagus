@@ -278,7 +278,7 @@ if(id=='menu') h+=`<div class="result">Beranda • Tools • Game • Chat Globa
 if(id=='about') h+=`<div class="result" style="line-height:1.85;font-size:14px"><h3 style="margin:0 0 10px;color:inherit">Selamat datang di Wilverse</h3><p>Wilverse adalah ruang digital yang dirancang untuk mengumpulkan berbagai alat bantu, fitur kreatif, dan hiburan dalam satu tempat yang praktis. Kami ingin menghadirkan pengalaman yang sederhana, mudah dipahami, dan nyaman digunakan melalui browser, termasuk dari perangkat mobile.</p><br><h3>Awal dan tujuan</h3><p>Wilverse hadir dari sebuah ide sederhana: banyak kebutuhan digital sehari-hari seharusnya bisa diakses tanpa harus berpindah-pindah aplikasi. Karena itu, Wilverse dikembangkan sebagai kumpulan fitur yang mencakup produktivitas, kreativitas, informasi, dan hiburan. Setiap bagian dibuat agar pengguna dapat menemukan fungsi yang dibutuhkan dengan cepat.</p><br><h3>Apa yang tersedia?</h3><p>Di dalam Wilverse terdapat berbagai tools untuk membantu pekerjaan ringan, mengolah dan menyiapkan konten, membuat kebutuhan visual sederhana, mencari informasi, serta mencoba fitur-fitur interaktif. Wilverse juga menyediakan area game mini sebagai tempat bersantai dan mengisi waktu luang. Fitur yang tersedia dapat terus berkembang seiring pembaruan.</p><br><h3>Prinsip pengembangan</h3><p>Kami mengutamakan tampilan yang jelas, navigasi yang mudah, dan penggunaan yang ramah perangkat. Kami berusaha menjaga fitur tetap ringan dan menjelaskan fungsi setiap alat dengan bahasa yang mudah dimengerti. Beberapa fitur dapat berjalan langsung di perangkat, sementara fitur lain mungkin membutuhkan koneksi internet atau layanan pihak ketiga.</p><br><h3>Privasi dan penggunaan</h3><p>Wilverse versi ini berjalan sebagai halaman HTML di browser. Data yang disimpan secara lokal, jika ada, dapat berada di penyimpanan browser pada perangkat yang digunakan. Fitur yang terhubung ke layanan eksternal dapat mengikuti kebijakan layanan tersebut. Hindari memasukkan kata sandi, informasi rahasia, atau data pribadi sensitif ke fitur yang tidak secara jelas dirancang untuk menyimpannya dengan aman.</p><br><h3>Terus berkembang</h3><p>Wilverse bukan produk yang berhenti pada satu versi. Ide, masukan, dan pengujian membantu menentukan bagian mana yang perlu diperbaiki atau dikembangkan. Kami ingin setiap pembaruan membawa peningkatan yang terasa, baik dari sisi kemudahan, kestabilan, maupun pengalaman penggunaan.</p><br><h3>Terima kasih</h3><p>Terima kasih sudah membuka dan menggunakan Wilverse. Semoga kumpulan tools dan hiburan di dalamnya bisa membantu aktivitas digitalmu, memberi ruang untuk bereksperimen, dan membuat waktu luang menjadi lebih menyenangkan.</p><p style="margin-top:14px;font-weight:800;text-align:center">Wilverse — satu ruang, banyak kemungkinan.</p></div>`;
 if(id=='stiker') h+=`<input type="file" id="f1" accept="image/*" class="field"><canvas id="cv"></canvas><button class="btn" onclick="makeSticker()">Bikin Stiker</button><a id="dl1" download="stiker.png"><button class="btn btn2" style="margin-top:10px">Download PNG</button></a>`;
 if(id=='quran') h+=`<div class="row"><input id="surah" type="number" value="1" min="1" max="114" class="field"><button class="btn" onclick="loadQuran()">Buka</button></div><div id="quranBox"></div>`;
-if(id=='music') h+=`<input id="mq" class="field" placeholder="Cari lagu..."><button class="btn" onclick="searchMusic()">Cari</button><div id="musicBox"></div><p style="font-size:12px;color:#888;margin-top:8px">Hanya preview 30 detik dari iTunes. Dengar full di Spotify / Apple Music resmi.</p>`;
+if(id=='music') h+=`<input id="mq" class="field" placeholder="Cari lagu..." onkeydown="if(event.key==='Enter')searchMusic()"><button class="btn" onclick="searchMusic()">Cari</button><div id="musicBox" class="result" aria-live="polite"></div><p style="font-size:12px;color:#888;margin-top:8px">Hanya preview 30 detik dari iTunes. Dengar full di Spotify / Apple Music resmi.</p>`;
 if(id=='upscale') h+=`<input type="file" id="f2" accept="image/*" class="field"><div class="row"><button class="btn" onclick="upscale(2)">Upscale 2x</button><button class="btn btn2" onclick="upscale(4)">Upscale 4x</button></div><br><canvas id="cv2"></canvas><br><a id="dl2" download="upscale.png"><button class="btn" style="margin-top:10px">Download</button></a>`;
 if(id=='upscale2') h+=`<input type="file" id="f2" accept="image/*" class="field"><button class="btn" onclick="upscale(2)">Upscale 2x</button><br><br><canvas id="cv2"></canvas><br><a id="dl2" download="upscale.png"><button class="btn btn2" style="margin-top:10px">Download</button></a>`;
 if(id=='bypass') h+=`<input id="linkIn" class="field" placeholder="https://bit.ly/xxxx"><button class="btn" onclick="checkLink()">Cek Link</button><div class="result" id="linkRes">Tempel link dulu.</div>`;
@@ -469,7 +469,58 @@ applyProfilePhoto();
 // FUNGSI LAMA
 function makeSticker(){const f=document.getElementById('f1').files[0]; if(!f) return alert('Pilih foto dulu'); const img=new Image(); img.onload=()=>{const c=document.getElementById('cv'); const ctx=c.getContext('2d'); c.width=512;c.height=512; ctx.filter='contrast(1.15) saturate(1.2)'; const s=Math.max(512/img.width,512/img.height); const w=img.width*s,h=img.height*s; ctx.drawImage(img,(512-w)/2,(512-h)/2,w,h); document.getElementById('dl1').href=c.toDataURL('image/png');}; img.src=URL.createObjectURL(f);}
 async function loadQuran(){const n=document.getElementById('surah').value||1; const box=document.getElementById('quranBox'); box.innerHTML='Loading...'; try{const r=await fetch(`https://api.alquran.cloud/v1/surah/${n}/editions/quran-uthmani,id.indonesian`); const j=await r.json(); const arab=j.data[0].ayahs, indo=j.data[1].ayahs; box.innerHTML=`<h3 style="margin:12px 0">${j.data[0].name} - ${j.data[0].englishName}</h3>`+arab.slice(0,10).map((a,i)=>`<div class="ayah"><b dir="rtl" style="font-size:22px">${a.text}</b><p style="margin-top:8px">${indo[i].text}</p><audio controls style="width:100%;margin-top:8px" src="https://cdn.islamic.network/quran/audio/128/ar.alafasy/${a.number}.mp3"></audio></div>`).join('');}catch(e){box.innerHTML='Gagal load'}}
-async function searchMusic(){const q=document.getElementById('mq').value; if(!q) return alert('Isi judul'); const box=document.getElementById('musicBox'); box.innerHTML='Mencari...'; try{const r=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=6`); const j=await r.json(); box.innerHTML=j.results.map(x=>`<div class="ayah"><b>${x.trackName}</b><p>${x.artistName}</p><img src="${x.artworkUrl100}" style="border-radius:10px"><audio controls style="width:100%;margin-top:8px" src="${x.previewUrl}"></audio></div>`).join('')||'Tidak ketemu';}catch(e){box.innerHTML='Gagal'}}
+function searchMusicJsonp(url){
+ return new Promise((resolve,reject)=>{
+  const callback='wilverseMusic_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  const script=document.createElement('script');
+  const timer=setTimeout(()=>finish(new Error('Waktu koneksi katalog musik habis.')),12000);
+  function finish(error,data){
+   clearTimeout(timer);
+   delete window[callback];
+   script.remove();
+   if(error)reject(error);else resolve(data);
+  }
+  window[callback]=data=>finish(null,data);
+  script.onerror=()=>finish(new Error('Katalog musik tidak dapat dijangkau.'));
+  script.src=url+'&callback='+encodeURIComponent(callback);
+  document.head.appendChild(script);
+ });
+}
+function renderMusicResults(results,box){
+ box.replaceChildren();
+ if(!results.length){box.textContent='Tidak ada hasil. Coba judul lagu atau nama artis yang lebih lengkap.';return;}
+ results.forEach(track=>{
+  const item=document.createElement('div');item.className='ayah';
+  const title=document.createElement('b');title.textContent=track.trackName||'Judul tidak tersedia';
+  const artist=document.createElement('p');artist.textContent=track.artistName||'Artis tidak tersedia';
+  item.append(title,artist);
+  if(track.artworkUrl100){const image=document.createElement('img');image.src=track.artworkUrl100;image.alt='Sampul '+(track.trackName||'lagu');image.loading='lazy';image.style.borderRadius='10px';item.appendChild(image);}
+  if(track.previewUrl){const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=track.previewUrl;audio.style.cssText='width:100%;margin-top:8px';item.appendChild(audio);}
+  else{const note=document.createElement('small');note.textContent='Preview tidak tersedia untuk lagu ini.';item.appendChild(note);}
+  box.appendChild(item);
+ });
+}
+async function searchMusic(){
+ const q=document.getElementById('mq').value.trim(),box=document.getElementById('musicBox');
+ if(!q){box.textContent='Masukkan judul lagu atau nama artis dulu.';return;}
+ box.textContent='Mencari lagu...';
+ const url=`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=6`;
+ try{
+  let data;
+  try{
+   const response=await fetch(url,{headers:{Accept:'application/json'}});
+   if(!response.ok)throw new Error(`Katalog musik merespons HTTP ${response.status}.`);
+   data=await response.json();
+  }catch(fetchError){
+   if(!navigator.onLine)throw new Error('Perangkat sedang offline. Sambungkan ke internet lalu coba lagi.');
+   data=await searchMusicJsonp(url);
+  }
+  if(!data||!Array.isArray(data.results))throw new Error('Respons katalog musik tidak valid.');
+  renderMusicResults(data.results,box);
+ }catch(error){
+  box.textContent=`Pencarian gagal: ${error.message||'Katalog musik tidak dapat diakses.'} Pastikan internet aktif. Jika halaman dibuka dari pratinjau file, coba buka file lewat Chrome atau situs Wilverse.`;
+ }
+}
 function upscale(k){const f=document.getElementById('f2').files[0]; if(!f) return alert('Pilih foto dulu'); const img=new Image(); img.onload=()=>{const c=document.getElementById('cv2'); c.width=img.width*k; c.height=img.height*k; const ctx=c.getContext('2d'); ctx.imageSmoothingQuality='high'; ctx.filter='contrast(1.12) saturate(1.15)'; ctx.drawImage(img,0,0,c.width,c.height); document.getElementById('dl2').href=c.toDataURL('image/png');}; img.src=URL.createObjectURL(f);}
 function checkLink(){const v=document.getElementById('linkIn').value; const r=document.getElementById('linkRes'); if(!v.startsWith('http')){r.innerText='Link harus diawali http://';return} try{const u=new URL(v); let w=[]; if(!v.startsWith('https://')) w.push('• Tidak HTTPS'); if(u.hostname.includes('bit.ly')) w.push('• Shortlink'); r.innerText=`Domain: ${u.hostname}\n\n${w.length?'⚠️ '+w.join('\n'):'✅ Kelihatan normal'}`;}catch(e){r.innerText='Link tidak valid'}}
 function makeQR(){const t=document.getElementById('qrText').value; if(!t) return alert('Isi dulu'); document.getElementById('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(t)}`;}
