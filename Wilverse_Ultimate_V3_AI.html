@@ -609,19 +609,51 @@ function ubahFormat(){const f=document.getElementById('fmtFile').files[0]; if(!f
 function potongFoto(){const f=document.getElementById('cropFile').files[0]; if(!f) return alert('Pilih foto dulu'); const ratio=+document.getElementById('cropRatio').value; const img=new Image(); img.onload=()=>{const c=document.getElementById('cropCv'); let w=img.width,h=img.width/ratio; if(h>img.height){h=img.height; w=img.height*ratio;} c.width=w; c.height=h; c.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-h)/2,w,h,0,0,w,h); document.getElementById('cropDl').href=c.toDataURL('image/png');}; img.src=URL.createObjectURL(f);}
 function playTTS(){const t=document.getElementById('ttsText').value; if(!t) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang=document.getElementById('ttsVoice').value; u.rate=+document.getElementById('ttsRate').value; speechSynthesis.speak(u);}
 function stopTTS(){speechSynthesis.cancel()}
+let aboutSpeechToken=0;
+function aboutSpeechChunks(text,maxLength=180){
+ const sentences=text.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[text],chunks=[];
+ let chunk='';
+ for(const sentence of sentences){
+  const words=sentence.trim().split(/\s+/);
+  for(const word of words){
+   if((chunk+' '+word).trim().length>maxLength&&chunk){chunks.push(chunk.trim());chunk=word;}
+   else chunk=(chunk+' '+word).trim();
+  }
+ }
+ if(chunk)chunks.push(chunk.trim());
+ return chunks;
+}
 function playAbout(){
  const text=document.getElementById('aboutText')?.innerText.trim(),status=document.getElementById('aboutSpeechStatus');
+ const synth=window.speechSynthesis||(typeof speechSynthesis!=='undefined'?speechSynthesis:null);
+ const Utterance=window.SpeechSynthesisUtterance||(typeof SpeechSynthesisUtterance!=='undefined'?SpeechSynthesisUtterance:null);
  if(!text)return;
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){if(status)status.textContent='Fitur bacain tidak didukung browser ini.';return;}
- window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);utterance.lang='id-ID';
- utterance.onstart=()=>{if(status)status.textContent='Sedang membacakan Tentang Aplikasi…';};
- utterance.onend=()=>{if(status)status.textContent='Selesai membacakan Tentang Aplikasi.';};
- utterance.onerror=()=>{if(status)status.textContent='Suara tidak dapat diputar. Coba lagi atau periksa dukungan suara di perangkat.';};
- window.speechSynthesis.speak(utterance);
+ if(!synth||!Utterance){if(status)status.textContent='Fitur bacain tidak didukung browser ini.';return;}
+ const token=++aboutSpeechToken,chunks=aboutSpeechChunks(text);
+ synth.cancel();
+ let index=0;
+ const speakNext=()=>{
+  if(token!==aboutSpeechToken)return;
+  if(index>=chunks.length){if(status)status.textContent='Selesai membacakan Tentang Aplikasi.';return;}
+  const utterance=new Utterance(chunks[index++]);utterance.lang='id-ID';
+  utterance.onstart=()=>{if(token===aboutSpeechToken&&status)status.textContent=`Sedang membacakan Tentang Aplikasi… (${index}/${chunks.length})`;};
+  utterance.onend=speakNext;
+  utterance.onerror=event=>{
+   if(token!==aboutSpeechToken)return;
+   if(event.error==='canceled'||event.error==='interrupted')return;
+   ++aboutSpeechToken;
+   if(status)status.textContent='Suara berhenti karena browser tidak dapat membacakan teks. Periksa mesin Text-to-Speech dan bahasa Indonesia di pengaturan HP, lalu coba lagi.';
+  };
+  try{synth.speak(utterance);}
+  catch(_){++aboutSpeechToken;if(status)status.textContent='Tidak dapat memulai suara. Periksa dukungan Text-to-Speech pada browser dan HP.';}
+ };
+ if(status)status.textContent=`Menyiapkan bacaan (${chunks.length} bagian)…`;
+ speakNext();
 }
 function stopAbout(){
- if(window.speechSynthesis)window.speechSynthesis.cancel();
+ ++aboutSpeechToken;
+ const synth=window.speechSynthesis||(typeof speechSynthesis!=='undefined'?speechSynthesis:null);
+ if(synth)synth.cancel();
  const status=document.getElementById('aboutSpeechStatus');if(status)status.textContent='Bacaan dihentikan.';
 }
 async function loadCuacaDetail(){const v=document.getElementById('cuacaKota').value.split(','); const box=document.getElementById('cuacaDetail'); box.innerText='Loading...'; try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${v[0]}&longitude=${v[1]}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FMakassar`); const j=await r.json(); box.innerText=`🌡️ Suhu: ${Math.round(j.current.temperature_2m)}°C (Terasa ${Math.round(j.current.apparent_temperature)}°C)\n💧 Lembap: ${j.current.relative_humidity_2m}%\n💨 Angin: ${j.current.wind_speed_10m} km/j\n📈 Hari ini: ${Math.round(j.daily.temperature_2m_min[0])}° - ${Math.round(j.daily.temperature_2m_max[0])}°\n\nSumber: Open-Meteo, gratis & akurat.`;}catch(e){box.innerText='Gagal, cek internet'}}
