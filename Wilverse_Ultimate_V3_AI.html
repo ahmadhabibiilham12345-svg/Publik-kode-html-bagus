@@ -289,6 +289,13 @@ function filterCat(c,el){curCat=c;document.querySelectorAll('.cat').forEach(x=>x
 function doSearch(){const q=document.getElementById('search').value.toLowerCase(); let f=tools.filter(t=>(curCat=='Semua'||t.cat==curCat)&&(t.title.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q))); render(f);}
 function goHome(el){document.querySelectorAll('.bnav').forEach(x=>x.classList.remove('active'));el.classList.add('active');window.scrollTo({top:0,behavior:'smooth'})}
 function closeModal(){document.getElementById('modal').classList.remove('open');if(phonePhotoPreviewUrl){URL.revokeObjectURL(phonePhotoPreviewUrl);phonePhotoPreviewUrl=null;} try{speechSynthesis.cancel()}catch(e){}}
+const VIOLET_STUDIO_INVITE='https://chat.whatsapp.com/HBMLjJD00OcLnKw6DJshl4';
+function openVioletStudioGroup(){window.open(VIOLET_STUDIO_INVITE,'_blank','noopener,noreferrer');}
+async function copyVioletStudioInvite(){
+ const status=document.getElementById('groupInviteStatus');
+ try{await navigator.clipboard.writeText(VIOLET_STUDIO_INVITE);if(status)status.textContent='Tautan undangan berhasil disalin.';}
+ catch(_){if(status)status.textContent=`Tidak dapat menyalin otomatis. Salin tautan ini: ${VIOLET_STUDIO_INVITE}`;}
+}
 function contactAdmin(){
  const message=encodeURIComponent('Halo Admin Wilverse, saya ingin bertanya tentang aplikasi Wilverse.');
  window.open(`https://wa.me/6283840454651?text=${message}`,'_blank','noopener,noreferrer');
@@ -313,7 +320,7 @@ if(id=='kalk') h+=`<input id="calc" class="field" placeholder="150000*12/100"><b
 if(id=='cek') h+=`<input id="cekIn" class="field" placeholder="Tempel link"><button class="btn" onclick="cekPhising()">Cek</button><div class="result" id="cekRes"></div>`;
 if(id=='ai'||id=='tulis') h+=`<input id="aiIn" class="field" placeholder="Mau caption tentang apa?"><button class="btn" onclick="genCaption()">Bikinin</button><div class="result" id="aiRes"></div>`;
 if(id=='wilai') h+=wilverseAIChatMarkup();
-if(id=='chat') h+=`<div class="result">Mode lokal di perangkat ini. Pesan tidak dikirim ke pengguna lain karena Wilverse belum memakai server / sistem akun.</div><div id="chatBox" style="background:#FFF1DC;padding:10px;border-radius:14px;min-height:100px;margin-top:10px"></div><div class="row" style="margin-top:10px"><input id="chatIn" class="field" placeholder="Tulis pesan lokal..."><button class="btn" onclick="sendChat()">Kirim</button></div>`;
+if(id=='chat') h+=`<div class="result" style="text-align:center;padding:18px"><div style="font-size:44px;margin-bottom:8px">💬</div><h3 style="margin-bottom:8px">Komunitas Violet Studio</h3><p style="font-size:14px;line-height:1.55">Gabung ke grup WhatsApp untuk ngobrol dan terhubung dengan anggota komunitas.</p><button class="btn" style="margin-top:14px" onclick="openVioletStudioGroup()">Gabung Chat Global di WhatsApp</button><button class="btn btn2" style="margin-top:10px" onclick="copyVioletStudioInvite()">Salin Tautan Undangan</button></div><p id="groupInviteStatus" role="status" aria-live="polite" style="font-size:12px;color:#777;margin-top:8px">Chat berlangsung di WhatsApp; aplikasi Wilverse tidak menyimpan atau membaca pesan grup.</p>`;
 if(id=='announce') h+=`<div class="result">📢 Update V3: Wilverse AI sudah aktif sebagai menu utama. Semua tools lama tetap tersedia.</div>`;
 if(id=='settings') h+=`<p style="color:#777;font-size:13px;margin:6px 0 12px">Atur tampilan Wilverse. Semua pilihan disimpan otomatis di browser HP ini.</p>
 <div class="settingsGroup">
