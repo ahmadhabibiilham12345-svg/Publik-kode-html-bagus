@@ -123,6 +123,7 @@ body.wil-hide-badges .card .badge{display:none!important}
 .chessStatus{text-align:center;font-weight:800;margin:8px 0}
 .chessMoves{max-height:160px;overflow:auto;padding:10px;border-radius:12px;background:#f5f2ee;font-size:13px;line-height:1.7;white-space:pre-wrap}
 .phoneScanPreview{display:block;max-width:100%;max-height:280px;margin:10px auto;border-radius:14px;object-fit:contain}
+.musicVizCanvas{display:block;width:100%;height:220px;border-radius:16px;background:#120d20;border:2px solid #34204f;margin:12px 0}
 
 /* Wilverse AI */
 .aiShell{height:min(66vh,620px);display:flex;flex-direction:column;background:linear-gradient(145deg,rgba(24,18,48,.96),rgba(48,29,91,.96));border:1px solid rgba(167,123,232,.55);border-radius:22px;overflow:hidden;color:#f7f2ff;box-shadow:0 18px 45px rgba(43,20,80,.28)}
@@ -223,6 +224,7 @@ const tools=[
 {id:'qr',cat:'Utilities',cls:'c7',icon:'🔳',title:'QR Generator',desc:'Bikin QR dari link / teks'},
 {id:'kompres',cat:'Canvas',cls:'c8',icon:'🗜️',title:'Kompres Foto',desc:'Kecilin ukuran foto'},
 {id:'coloring',cat:'Canvas',cls:'c6',icon:'🖍️',title:'Photo-to-Coloring Page',desc:'Ubah foto menjadi gambar garis untuk diwarnai'},
+{id:'musicviz',cat:'Canvas',cls:'c7',icon:'🎛️',title:'Wilverse Music Visualizer',desc:'Visualisasi animasi yang bergerak mengikuti musik di perangkat'},
 {id:'pass',cat:'Utilities',cls:'c2',icon:'🔐',title:'Password Generator',desc:'Bikin password kuat'},
 {id:'kalk',cat:'Utilities',cls:'c3',icon:'🧮',title:'Kalkulator',desc:'Kalkulator cepat'},
 {id:'cek',cat:'Utilities',cls:'c1',icon:'🛡️',title:'Cek Link Aman?',desc:'Cek ciri link phising'},
@@ -288,7 +290,7 @@ function render(list){const g=document.getElementById('grid'); g.innerHTML=''; d
 function filterCat(c,el){curCat=c;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));el.classList.add('active');doSearch()}
 function doSearch(){const q=document.getElementById('search').value.toLowerCase(); let f=tools.filter(t=>(curCat=='Semua'||t.cat==curCat)&&(t.title.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q))); render(f);}
 function goHome(el){document.querySelectorAll('.bnav').forEach(x=>x.classList.remove('active'));el.classList.add('active');window.scrollTo({top:0,behavior:'smooth'})}
-function closeModal(){document.getElementById('modal').classList.remove('open');if(phonePhotoPreviewUrl){URL.revokeObjectURL(phonePhotoPreviewUrl);phonePhotoPreviewUrl=null;} try{speechSynthesis.cancel()}catch(e){}}
+function closeModal(){document.getElementById('modal').classList.remove('open');stopMusicViz();if(phonePhotoPreviewUrl){URL.revokeObjectURL(phonePhotoPreviewUrl);phonePhotoPreviewUrl=null;} try{speechSynthesis.cancel()}catch(e){}}
 const VIOLET_STUDIO_INVITE='https://chat.whatsapp.com/HBMLjJD00OcLnKw6DJshl4';
 function openVioletStudioGroup(){window.open(VIOLET_STUDIO_INVITE,'_blank','noopener,noreferrer');}
 async function copyVioletStudioInvite(){
@@ -301,6 +303,7 @@ function contactAdmin(){
  window.open(`https://wa.me/6283840454651?text=${message}`,'_blank','noopener,noreferrer');
 }
 function openTool(id){
+stopMusicViz();
 const m=document.getElementById('modal'); const s=document.getElementById('sheet'); m.classList.add('open');
 let h=`<span style="float:right;font-size:22px;cursor:pointer" onclick="closeModal()">✕</span>`;
 const T=tools.find(x=>x.id==id); if(T) h+=`<h2>${T.icon} ${T.title}</h2><p style="color:#666;font-size:14px;margin:6px 0 14px">${T.desc}</p>`;
@@ -315,6 +318,7 @@ if(id=='bypass') h+=`<input id="linkIn" class="field" placeholder="https://bit.l
 if(id=='qr') h+=`<input id="qrText" class="field" placeholder="Link / teks"><button class="btn" onclick="makeQR()">Bikin QR</button><div style="text-align:center;margin-top:14px"><img id="qrImg" style="width:220px;border:2px solid #000;border-radius:12px"></div>`;
 if(id=='kompres') h+=`<input type="file" id="f3" accept="image/*" class="field"><input type="range" id="q" min="10" max="90" value="70" class="field"><button class="btn" onclick="compress()">Kompres</button><br><br><canvas id="cv3"></canvas><br><a id="dl3" download="kompres.jpg"><button class="btn btn2" style="margin-top:10px">Download</button></a>`;
 if(id=='coloring') h+=`<p style="font-size:13px;color:#666;margin-bottom:10px">Pilih foto, atur tingkat detail, lalu buat halaman mewarnai. Foto diproses langsung di browser dan tidak diunggah.</p><input id="coloringFile" type="file" accept="image/*" class="field" onchange="loadColoringPhoto(event)"><label for="coloringDetail" style="display:block;font-weight:700;margin:10px 0 4px">Detail garis: <span id="coloringDetailValue">65</span></label><input id="coloringDetail" type="range" min="20" max="160" value="65" step="5" class="field" oninput="document.getElementById('coloringDetailValue').textContent=this.value"><button class="btn" onclick="makeColoringPage()">🖍️ Buat Halaman Mewarnai</button><p id="coloringStatus" class="result" aria-live="polite">Belum ada foto dipilih.</p><canvas id="coloringCanvas" hidden></canvas><a id="coloringDownload" download="wilverse-halaman-mewarnai.png" hidden><button class="btn btn2" style="margin-top:10px">⬇️ Download PNG</button></a>`;
+if(id=='musicviz') h+=`<p style="font-size:13px;color:#666;margin-bottom:10px">Pilih lagu dari perangkat, lalu putar untuk melihat animasi yang mengikuti irama. Audio diproses di browser dan tidak diunggah.</p><input id="musicVizFile" type="file" accept="audio/*" class="field" onchange="loadMusicVizFile(event)"><select id="musicVizStyle" class="field" aria-label="Gaya visualisasi" onchange="drawMusicVizFrame()"><option value="bars">Equalizer</option><option value="wave">Gelombang</option><option value="radial">Lingkaran</option></select><canvas id="musicVizCanvas" class="musicVizCanvas" aria-label="Visualisasi audio"></canvas><audio id="musicVizAudio" controls preload="metadata" style="width:100%;margin:4px 0"></audio><button class="btn" onclick="startMusicViz()">▶️ Putar dengan Visualisasi</button><p id="musicVizStatus" class="result" aria-live="polite">Pilih file audio untuk mulai.</p>`;
 if(id=='pass') h+=`<button class="btn" onclick="genPass()">Bikin Password</button><div class="result" id="passRes" style="font-size:18px;font-weight:800;text-align:center">Klik tombol</div>`;
 if(id=='kalk') h+=`<input id="calc" class="field" placeholder="150000*12/100"><button class="btn" onclick="doCalc()">Hitung</button><div class="result" id="calcRes">Hasil di sini</div>`;
 if(id=='cek') h+=`<input id="cekIn" class="field" placeholder="Tempel link"><button class="btn" onclick="cekPhising()">Cek</button><div class="result" id="cekRes"></div>`;
@@ -449,6 +453,7 @@ if(id=='htmlstudio') h+=`<div class="result" style="font-size:13px">Satu editor 
 s.innerHTML=h;
 if(id=='deviceinfo') refreshDeviceInfo();
 if(id=='cyberglossary') renderCyberGlossary();
+if(id=='musicviz') initMusicViz();
 if(id=='htmlstudio') htmlStudioInit();
 if(id=='wordgame') newWord();
 if(id=='guessgame') resetTebak();
@@ -675,6 +680,97 @@ function makeColoringPage(){
   status.textContent='Selesai! Atur detail garis lalu buat ulang jika ingin hasil berbeda. Unduh PNG untuk dicetak atau diwarnai.';
  }catch(error){status.textContent=`Gagal memproses foto: ${error.message||'Terjadi kesalahan.'} Coba gambar yang lebih kecil.`;}
  finally{coloringBusy=false;}
+}
+let musicVizContext=null,musicVizAnalyser=null,musicVizFrame=0,musicVizObjectUrl=null,musicVizSource=null,musicVizAudioElement=null;
+function initMusicViz(){
+ const audio=document.getElementById('musicVizAudio');
+ if(!audio||audio.dataset.visualizerReady)return;
+ audio.dataset.visualizerReady='true';
+ audio.addEventListener('play',()=>{
+  ensureMusicVizGraph().then(()=>animateMusicViz()).catch(error=>{const status=document.getElementById('musicVizStatus');if(status)status.textContent=`Visualizer tidak tersedia: ${error.message||'Audio browser tidak didukung.'}`;});
+ });
+ audio.addEventListener('pause',()=>{if(!audio.ended)cancelAnimationFrame(musicVizFrame);});
+ audio.addEventListener('ended',()=>{cancelAnimationFrame(musicVizFrame);drawMusicVizFrame();});
+ drawMusicVizFrame();
+}
+function loadMusicVizFile(event){
+ const file=event.target.files?.[0],audio=document.getElementById('musicVizAudio'),status=document.getElementById('musicVizStatus');
+ if(!file)return;
+ if(!file.type.startsWith('audio/')){status.textContent='Pilih file audio yang valid.';event.target.value='';return;}
+ if(file.size>100*1024*1024){status.textContent='Ukuran file maksimal 100 MB.';event.target.value='';return;}
+ audio.pause();
+ if(musicVizObjectUrl)URL.revokeObjectURL(musicVizObjectUrl);
+ musicVizObjectUrl=URL.createObjectURL(file);audio.src=musicVizObjectUrl;audio.load();
+ cancelAnimationFrame(musicVizFrame);drawMusicVizFrame();
+ status.textContent=`Siap diputar: ${file.name}. Audio tetap di perangkat ini.`;
+ event.target.value='';
+}
+function ensureMusicVizGraph(){
+ const audio=document.getElementById('musicVizAudio');
+ if(!audio)throw new Error('Pemutar audio tidak ditemukan.');
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass)throw new Error('Browser tidak mendukung Web Audio API.');
+ if(!musicVizContext){
+  musicVizContext=new AudioContextClass();
+  musicVizAnalyser=musicVizContext.createAnalyser();
+  musicVizAnalyser.fftSize=256;
+  musicVizAnalyser.smoothingTimeConstant=.82;
+ }
+ if(musicVizAudioElement!==audio){
+  if(musicVizSource)musicVizSource.disconnect();
+  musicVizSource=musicVizContext.createMediaElementSource(audio);
+  musicVizSource.connect(musicVizAnalyser);musicVizAnalyser.connect(musicVizContext.destination);
+  musicVizAudioElement=audio;
+ }
+ return musicVizContext.resume();
+}
+async function startMusicViz(){
+ const audio=document.getElementById('musicVizAudio'),status=document.getElementById('musicVizStatus');
+ if(!audio?.src){status.textContent='Pilih file audio terlebih dahulu.';return;}
+ try{await ensureMusicVizGraph();await audio.play();status.textContent='Musik diputar — visualisasi mengikuti irama.';}
+ catch(error){status.textContent=`Tidak dapat memutar audio: ${error.message||'Periksa format file atau dukungan browser.'}`;}
+}
+function drawMusicVizFrame(){
+ const canvas=document.getElementById('musicVizCanvas');
+ if(!canvas)return;
+ const context=canvas.getContext('2d');if(!context)return;
+ const rect=canvas.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height),dpr=Math.min(window.devicePixelRatio||1,2);
+ if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
+ context.setTransform(dpr,0,0,dpr,0,0);
+ context.clearRect(0,0,width,height);
+ const style=document.getElementById('musicVizStyle')?.value||'bars';
+ const bins=musicVizAnalyser?new Uint8Array(musicVizAnalyser.frequencyBinCount):new Uint8Array(64);
+ if(musicVizAnalyser)musicVizAnalyser.getByteFrequencyData(bins);
+ const gradient=context.createLinearGradient(0,height,0,0);
+ gradient.addColorStop(0,'#7c3aed');gradient.addColorStop(.55,'#c084fc');gradient.addColorStop(1,'#67e8f9');
+ context.fillStyle=gradient;context.strokeStyle='#c084fc';context.lineWidth=3;
+ if(style==='wave'){
+  const samples=musicVizAnalyser?new Uint8Array(musicVizAnalyser.fftSize):new Uint8Array(128).fill(128);
+  if(musicVizAnalyser)musicVizAnalyser.getByteTimeDomainData(samples);
+  context.beginPath();
+  samples.forEach((value,index)=>{const x=index/(samples.length-1)*width,y=height/2+(value-128)/128*height*.42;if(index===0)context.moveTo(x,y);else context.lineTo(x,y);});
+  context.shadowColor='#c084fc';context.shadowBlur=14;context.stroke();context.shadowBlur=0;
+ }else if(style==='radial'){
+  const cx=width/2,cy=height/2,radius=Math.min(width,height)*.2,count=48;
+  for(let i=0;i<count;i++){const value=bins[Math.floor(i*bins.length/count)]||0,angle=i/count*Math.PI*2-Math.PI/2,len=8+value/255*height*.28;
+   context.lineWidth=Math.max(2,width*.007);context.beginPath();context.moveTo(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius);context.lineTo(cx+Math.cos(angle)*(radius+len),cy+Math.sin(angle)*(radius+len));context.strokeStyle=`hsl(${260+i/count*90} 90% ${55+value/255*25}%)`;context.stroke();}
+  context.beginPath();context.arc(cx,cy,radius-5,0,Math.PI*2);context.fillStyle='rgba(192,132,252,.13)';context.fill();
+  context.fillStyle='#fff';context.font='700 18px sans-serif';context.textAlign='center';context.textBaseline='middle';context.fillText('WILVERSE',cx,cy);
+ }else{
+  const count=48,gap=3,barWidth=Math.max(2,(width-gap*(count-1))/count);
+  for(let i=0;i<count;i++){const value=bins[Math.floor(i*bins.length/count)]||0,barHeight=Math.max(3,value/255*height*.82),x=i*(barWidth+gap);context.fillStyle=gradient;context.fillRect(x,height-barHeight,barWidth,barHeight);}
+ }
+}
+function animateMusicViz(){
+ cancelAnimationFrame(musicVizFrame);
+ const frame=()=>{const audio=document.getElementById('musicVizAudio');if(!audio||audio.paused||audio.ended){musicVizFrame=0;return;}drawMusicVizFrame();musicVizFrame=requestAnimationFrame(frame);};
+ musicVizFrame=requestAnimationFrame(frame);
+}
+function stopMusicViz(){
+ cancelAnimationFrame(musicVizFrame);musicVizFrame=0;
+ const audio=document.getElementById('musicVizAudio');
+ if(audio){if(!audio.paused)audio.pause();audio.removeAttribute('src');audio.load();}
+ if(musicVizObjectUrl){URL.revokeObjectURL(musicVizObjectUrl);musicVizObjectUrl=null;}
 }
 function genPass(){const ch='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%'; let p=''; for(let i=0;i<16;i++) p+=ch[Math.floor(Math.random()*ch.length)]; document.getElementById('passRes').innerText=p}
 function doCalc(){try{document.getElementById('calcRes').innerText='Hasil: '+eval(document.getElementById('calc').value.replace(/[^0-9+\-*/(). ]/g,''))}catch(e){document.getElementById('calcRes').innerText='Rumus salah'}}
