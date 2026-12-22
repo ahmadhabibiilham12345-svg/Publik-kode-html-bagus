@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.wilverse.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.wilverse.app'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    sourceSets {
+        main.assets.srcDir("$buildDir/generated/wilverseAssets")
+    }
+}
+
+def bundledHtml = rootProject.file('../Wilverse_Ultimate_V3_AI.html')
+def generatedAssets = layout.buildDirectory.dir('generated/wilverseAssets')
+
+tasks.register('copyWilverseHtml', Copy) {
+    from(bundledHtml)
+    into(generatedAssets)
+    rename { 'index.html' }
+    inputs.file(bundledHtml)
+    outputs.dir(generatedAssets)
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('copyWilverseHtml')
+}
